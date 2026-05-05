@@ -1,0 +1,2425 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ООО «СИМУРАН» | Аналитическая система безопасности</title>
+    <!-- Подключаем библиотеку графиков -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* ==========================================
+           1. БАЗОВЫЕ ПЕРЕМЕННЫЕ И НАСТРОЙКИ
+           ========================================== */
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-yellow: #f59e0b;
+            --accent-purple: #8b5cf6;
+            --border-color: #334155;
+            --sidebar-width: 260px;
+            --right-panel-width: 350px;
+            --header-height: 70px;
+            --transition-speed: 0.3s;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --radius-sm: 0.375rem;
+            --radius-md: 0.5rem;
+            --radius-lg: 0.75rem;
+            --radius-xl: 1rem;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Скроллбар */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-blue);
+        }
+
+        /* ==========================================
+           2. УТИЛИТЫ И ОБЩИЕ КЛАССЫ
+           ========================================== */
+        .hidden { display: none !important; }
+        .flex { display: flex; }
+        .flex-col { flex-direction: column; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .gap-2 { gap: 0.5rem; }
+        .gap-4 { gap: 1rem; }
+        .w-full { width: 100%; }
+        .text-center { text-align: center; }
+        .text-sm { font-size: 0.875rem; }
+        .text-xs { font-size: 0.75rem; }
+        .font-bold { font-weight: 700; }
+        .text-gray { color: var(--text-secondary); }
+        .text-blue { color: var(--accent-blue); }
+        .text-green { color: var(--accent-green); }
+        .text-red { color: var(--accent-red); }
+        .text-yellow { color: var(--accent-yellow); }
+
+        /* ==========================================
+           3. ЭКРАН АВТОРИЗАЦИИ (LOGIN SCREEN)
+           ========================================== */
+        #login-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at top right, #1e3a8a, var(--bg-primary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .login-card {
+            background: var(--bg-secondary);
+            padding: 2.5rem;
+            border-radius: var(--radius-xl);
+            width: 100%;
+            max-width: 420px;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .login-logo {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            margin: 0 auto 1.5rem;
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.4);
+        }
+
+        .login-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .login-subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+            font-size: 0.9rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+            text-align: left;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: border-color var(--transition-speed), box-shadow var(--transition-speed);
+        }
+
+        .form-input:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+
+        .captcha-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(59, 130, 246, 0.1);
+            padding: 10px;
+            border-radius: var(--radius-md);
+            margin-bottom: 1.5rem;
+        }
+
+        .captcha-code {
+            font-family: 'Courier New', monospace;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--accent-blue);
+            letter-spacing: 2px;
+            user-select: none;
+        }
+
+        .captcha-input {
+            width: 60px;
+            text-align: center;
+            padding: 5px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.75rem 1.5rem;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition-speed);
+            border: none;
+            font-size: 1rem;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--accent-blue);
+            color: white;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: #475569;
+        }
+
+        .btn-success {
+            background: var(--accent-green);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--accent-red);
+        }
+
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.3);
+        }
+
+        .btn-icon {
+            padding: 8px;
+            border-radius: var(--radius-sm);
+            background: transparent;
+            color: var(--text-secondary);
+        }
+        .btn-icon:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        /* ==========================================
+           4. ОСНОВНОЙ МАКЕТ (LAYOUT)
+           ========================================== */
+        #app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+            transition: transform var(--transition-speed);
+        }
+
+        .sidebar-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .sidebar-logo {
+            width: 40px;
+            height: 40px;
+            background: var(--accent-blue);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .sidebar-brand {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            padding: 1.5rem 1rem;
+            overflow-y: auto;
+        }
+
+        .nav-group-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            letter-spacing: 1px;
+            margin-bottom: 0.5rem;
+            margin-top: 1.5rem;
+            padding-left: 0.5rem;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            color: var(--text-secondary);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all var(--transition-speed);
+            margin-bottom: 0.25rem;
+            font-size: 0.95rem;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+        }
+
+        .nav-item.active {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--accent-blue);
+            font-weight: 600;
+        }
+
+        .nav-icon {
+            margin-right: 12px;
+            width: 20px;
+            text-align: center;
+        }
+
+        .sidebar-footer {
+            padding: 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--accent-blue);
+        }
+
+        .user-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .user-name {
+            font-weight: 600;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-role {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        /* MAIN CONTENT AREA */
+        .main-wrapper {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            margin-right: var(--right-panel-width);
+            display: flex;
+            flex-direction: column;
+            transition: margin var(--transition-speed);
+        }
+
+        .main-wrapper.full-width {
+            margin-right: 0;
+        }
+
+        /* HEADER */
+        .header {
+            height: var(--header-height);
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 90;
+        }
+
+        .header-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .btn-logout {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--accent-red);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            padding: 0.5rem 1rem;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-logout:hover {
+            background: rgba(239, 68, 68, 0.25);
+        }
+
+        /* CONTENT */
+        .content {
+            padding: 2rem;
+            flex: 1;
+        }
+
+        /* ==========================================
+           5. ПРАВАЯ ПАНЕЛЬ (RIGHT PANEL)
+           ========================================== */
+        .right-panel {
+            width: var(--right-panel-width);
+            background: var(--bg-secondary);
+            border-left: 1px solid var(--border-color);
+            position: fixed;
+            top: 0;
+            right: 0;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 100;
+            transition: transform var(--transition-speed);
+            padding: 1.5rem;
+        }
+
+        .right-panel.hidden {
+            transform: translateX(100%);
+        }
+
+        .panel-section {
+            margin-bottom: 2rem;
+        }
+
+        .panel-section-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .notification-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 0.75rem;
+            margin-bottom: 0.75rem;
+            display: flex;
+            gap: 10px;
+            transition: background 0.2s;
+        }
+        .notification-card:hover { background: rgba(255, 255, 255, 0.05); }
+
+        .notif-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .notif-icon.warn { background: rgba(245, 158, 11, 0.2); color: var(--accent-yellow); }
+        .notif-icon.danger { background: rgba(239, 68, 68, 0.2); color: var(--accent-red); }
+        .notif-icon.info { background: rgba(59, 130, 246, 0.2); color: var(--accent-blue); }
+        .notif-icon.success { background: rgba(16, 185, 129, 0.2); color: var(--accent-green); }
+
+        .notif-content h4 { font-size: 0.85rem; margin-bottom: 2px; }
+        .notif-content p { font-size: 0.75rem; color: var(--text-secondary); }
+
+        .activity-item {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 1rem;
+            position: relative;
+        }
+        .activity-item::before {
+            content: '';
+            position: absolute;
+            left: 15px;
+            top: 28px;
+            bottom: -16px;
+            width: 2px;
+            background: var(--border-color);
+        }
+        .activity-item:last-child::before { display: none; }
+
+        .activity-dot {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--bg-tertiary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+            z-index: 1;
+        }
+
+        .activity-text {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            padding-top: 6px;
+        }
+        .activity-text strong { color: var(--text-primary); display: block; margin-bottom: 2px; }
+        .activity-time { font-size: 0.7rem; color: var(--text-secondary); opacity: 0.7; }
+
+        .stat-mini {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: var(--radius-md);
+            margin-bottom: 0.5rem;
+            border: 1px solid transparent;
+        }
+        .stat-mini:hover { border-color: var(--border-color); }
+        .stat-mini-label { font-size: 0.8rem; color: var(--text-secondary); }
+        .stat-mini-value { font-size: 0.9rem; font-weight: 700; }
+
+        /* ==========================================
+           6. КОМПОНЕНТЫ ИНТЕРФЕЙСА
+           ========================================== */
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            padding: 1.5rem;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-lg);
+        }
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 4px; height: 100%;
+        }
+        .stat-card.blue::after { background: var(--accent-blue); }
+        .stat-card.green::after { background: var(--accent-green); }
+        .stat-card.yellow::after { background: var(--accent-yellow); }
+        .stat-card.red::after { background: var(--accent-red); }
+        .stat-card.purple::after { background: var(--accent-purple); }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+        .stat-icon-box {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        .stat-card.blue .stat-icon-box { background: rgba(59, 130, 246, 0.15); }
+        .stat-card.green .stat-icon-box { background: rgba(16, 185, 129, 0.15); }
+        .stat-card.yellow .stat-icon-box { background: rgba(245, 158, 11, 0.15); }
+        .stat-card.red .stat-icon-box { background: rgba(239, 68, 68, 0.15); }
+        .stat-card.purple .stat-icon-box { background: rgba(139, 92, 246, 0.15); }
+
+        .stat-trend {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        .trend-up { background: rgba(16, 185, 129, 0.15); color: var(--accent-green); }
+        .trend-down { background: rgba(239, 68, 68, 0.15); color: var(--accent-red); }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 0.25rem;
+        }
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .chart-card {
+            background: var(--bg-secondary);
+            padding: 1.5rem;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+        }
+        .chart-header {
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .chart-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        /* Tables */
+        .table-card {
+            background: var(--bg-secondary);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+        .table-header {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .table-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        .table-actions {
+            display: flex;
+            gap: 10px;
+        }
+        .table-wrapper {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            white-space: nowrap;
+        }
+        th {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 1rem 1.5rem;
+            text-align: left;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+        }
+        th:hover { color: var(--accent-blue); }
+        td {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.9rem;
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .badge-success { background: rgba(16, 185, 129, 0.15); color: var(--accent-green); }
+        .badge-warning { background: rgba(245, 158, 11, 0.15); color: var(--accent-yellow); }
+        .badge-danger { background: rgba(239, 68, 68, 0.15); color: var(--accent-red); }
+        .badge-info { background: rgba(59, 130, 246, 0.15); color: var(--accent-blue); }
+        .badge-neutral { background: rgba(148, 163, 184, 0.15); color: var(--text-secondary); }
+
+        /* Action Buttons in Tables */
+        .action-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+            margin-right: 5px;
+        }
+        .action-btn.edit { background: rgba(59, 130, 246, 0.15); color: var(--accent-blue); }
+        .action-btn.edit:hover { background: rgba(59, 130, 246, 0.3); }
+        .action-btn.delete { background: rgba(239, 68, 68, 0.15); color: var(--accent-red); }
+        .action-btn.delete:hover { background: rgba(239, 68, 68, 0.3); }
+
+        /* ==========================================
+           7. МОДАЛЬНЫЕ ОКНА (MODALS)
+           ========================================== */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-box {
+            background: var(--bg-secondary);
+            width: 100%;
+            max-width: 600px;
+            border-radius: var(--radius-xl);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-lg);
+            transform: scale(0.95);
+            transition: transform 0.3s;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .modal-overlay.active .modal-box {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+        .modal-close:hover { color: var(--text-primary); }
+
+        .modal-body {
+            padding: 1.5rem;
+            overflow-y: auto;
+        }
+
+        .modal-footer {
+            padding: 1.5rem;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+        .form-grid .full-width {
+            grid-column: span 2;
+        }
+
+        /* ==========================================
+           8. СЕКЦИИ ОТЧЕТОВ И БЕЗОПАСНОСТИ
+           ========================================== */
+        .report-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: flex-end;
+            background: var(--bg-secondary);
+            padding: 1.5rem;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            margin-bottom: 2rem;
+        }
+
+        .audit-log {
+            font-family: 'Courier New', monospace;
+        }
+        .audit-row {
+            display: flex;
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.85rem;
+        }
+        .audit-row:hover { background: rgba(255, 255, 255, 0.02); }
+        .audit-time { width: 160px; color: var(--text-secondary); }
+        .audit-user { width: 150px; color: var(--accent-blue); }
+        .audit-action { flex: 1; }
+        .audit-ip { width: 120px; color: var(--text-secondary); text-align: right; }
+
+        /* ==========================================
+           9. АНИМАЦИИ
+           ========================================== */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+        }
+
+        .animate-slide-up {
+            animation: slideUp 0.4s ease forwards;
+        }
+
+        /* ==========================================
+           10. АДАПТИВНОСТЬ (RESPONSIVE)
+           ========================================== */
+        @media (max-width: 1280px) {
+            :root {
+                --right-panel-width: 300px;
+            }
+        }
+
+        @media (max-width: 1024px) {
+            :root {
+                --sidebar-width: 240px;
+                --right-panel-width: 280px;
+            }
+            .charts-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.active { transform: translateX(0); }
+            .main-wrapper { margin-left: 0; margin-right: 0; }
+            .right-panel { width: 100%; transform: translateX(100%); }
+            .right-panel.active { transform: translateX(0); }
+            .stats-grid { grid-template-columns: 1fr; }
+            .header { padding: 0 1rem; }
+            .content { padding: 1rem; }
+            .form-grid { grid-template-columns: 1fr; }
+            .form-grid .full-width { grid-column: span 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==========================================
+         ЭКРАН АВТОРИЗАЦИИ
+         ========================================== -->
+    <div id="login-screen">
+        <div class="login-card animate-slide-up">
+            <div class="login-logo">🛡️</div>
+            <h1 class="login-title">ООО «СИМУРАН»</h1>
+            <p class="login-subtitle">Аналитическая система учёта охранных услуг</p>
+
+            <form id="login-form">
+                <div class="form-group">
+                    <label class="form-label">Логин</label>
+                    <input type="text" id="login-user" class="form-input" placeholder="Введите логин" value="admin">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Пароль</label>
+                    <input type="password" id="login-pass" class="form-input" placeholder="Введите пароль" value="admin">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Подтвердите CAPTCHA</label>
+                    <div class="captcha-container">
+                        <span id="captcha-text" class="captcha-code">0 + 0</span>
+                        <span>=</span>
+                        <input type="number" id="captcha-input" class="form-input captcha-input" required placeholder="?">
+                    </div>
+                    <button type="button" class="btn btn-secondary" onclick="generateCaptcha()" style="width: 100%; margin-top: 5px;">🔄 Обновить CAPTCHA</button>
+                </div>
+                <button type="submit" class="btn btn-primary w-full" style="margin-top: 1rem;">Войти в систему</button>
+            </form>
+            <div style="margin-top: 1.5rem; font-size: 0.8rem; color: var(--text-secondary);">
+                Демо-доступ: <strong>admin</strong> / <strong>admin</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         ОСНОВНОЕ ПРИЛОЖЕНИЕ
+         ========================================== -->
+    <div id="app-container" class="hidden">
+        
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">🛡️</div>
+                <div class="sidebar-brand">СИМУРАН</div>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-group-title">Главное</div>
+                <div class="nav-item active" onclick="showSection('dashboard')">
+                    <span class="nav-icon">📊</span> Панель управления
+                </div>
+                <div class="nav-item" onclick="showSection('clients')">
+                    <span class="nav-icon">👥</span> Клиенты
+                </div>
+                <div class="nav-item" onclick="showSection('contracts')">
+                    <span class="nav-icon">📄</span> Договоры
+                </div>
+
+                <div class="nav-group-title">Справочники</div>
+                <div class="nav-item" onclick="showSection('services')">
+                    <span class="nav-icon">🛡️</span> Услуги
+                </div>
+                <div class="nav-item" onclick="showSection('employees')">
+                    <span class="nav-icon">🧑‍💼</span> Сотрудники
+                </div>
+                <div class="nav-item" onclick="showSection('objects')">
+                    <span class="nav-icon">🏢</span> Объекты
+                </div>
+
+                <div class="nav-group-title">Аналитика</div>
+                <div class="nav-item" onclick="showSection('payments')">
+                    <span class="nav-icon">💰</span> Платежи
+                </div>
+                <div class="nav-item" onclick="showSection('reports')">
+                    <span class="nav-icon">📈</span> Отчёты
+                </div>
+                <div class="nav-item" onclick="showSection('security')">
+                    <span class="nav-icon">🔒</span> Безопасность
+                </div>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <img src="https://i.pravatar.cc/150?img=11" alt="User" class="user-avatar">
+                    <div class="user-info">
+                        <div class="user-name">Александр Волков</div>
+                        <div class="user-role">Директор</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-wrapper">
+            <!-- HEADER -->
+            <header class="header">
+                <div class="header-title" id="page-title">Панель управления</div>
+                <div class="header-actions">
+                    <button class="btn-logout" onclick="logout()">🚪 Выйти</button>
+                </div>
+            </header>
+
+            <!-- SECTIONS CONTENT -->
+            <main class="content">
+                
+                <!-- 1. DASHBOARD SECTION -->
+                <section id="section-dashboard" class="section animate-slide-up">
+                    <div class="stats-grid">
+                        <div class="stat-card blue">
+                            <div class="stat-header">
+                                <div class="stat-icon-box">👥</div>
+                                <span class="stat-trend trend-up">▲ 12%</span>
+                            </div>
+                            <div class="stat-value" id="stat-clients">0</div>
+                            <div class="stat-label">Всего клиентов</div>
+                        </div>
+                        <div class="stat-card green">
+                            <div class="stat-header">
+                                <div class="stat-icon-box">📄</div>
+                                <span class="stat-trend trend-up">▲ 5%</span>
+                            </div>
+                            <div class="stat-value" id="stat-contracts">0</div>
+                            <div class="stat-label">Действующих договоров</div>
+                        </div>
+                        <div class="stat-card yellow">
+                            <div class="stat-header">
+                                <div class="stat-icon-box">💰</div>
+                                <span class="stat-trend trend-up">▲ 8%</span>
+                            </div>
+                            <div class="stat-value" id="stat-revenue">0 ₽</div>
+                            <div class="stat-label">Общая выручка</div>
+                        </div>
+                        <div class="stat-card red">
+                            <div class="stat-header">
+                                <div class="stat-icon-box">🏢</div>
+                                <span class="stat-trend trend-down">▼ 2%</span>
+                            </div>
+                            <div class="stat-value" id="stat-objects">0</div>
+                            <div class="stat-label">Объектов под охраной</div>
+                        </div>
+                        <div class="stat-card purple">
+                            <div class="stat-header">
+                                <div class="stat-icon-box">🧑‍</div>
+                                <span class="stat-trend trend-up">▲ 3%</span>
+                            </div>
+                            <div class="stat-value" id="stat-employees">0</div>
+                            <div class="stat-label">Сотрудников</div>
+                        </div>
+                        <div class="stat-card blue">
+                            <div class="stat-header">
+                                <div class="stat-icon-box">🛡️</div>
+                                <span class="stat-trend trend-up">▲ 15%</span>
+                            </div>
+                            <div class="stat-value" id="stat-services">0</div>
+                            <div class="stat-label">Видов услуг</div>
+                        </div>
+                    </div>
+
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div class="chart-title">📈 Динамика выручки за 6 месяцев</div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="chart-revenue"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div class="chart-title">📊 Распределение услуг</div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="chart-services"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div class="chart-title">📉 Активность по дням недели</div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="chart-activity"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <div class="chart-title">🎯 Прогноз выручки</div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="chart-forecast"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-card">
+                        <div class="table-header">
+                            <div class="table-title">🏆 Топ клиентов по выручке</div>
+                        </div>
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Клиент</th>
+                                        <th>Город</th>
+                                        <th>Договоров</th>
+                                        <th>Сумма (₽/мес)</th>
+                                        <th>Статус</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-top-clients"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. CLIENTS SECTION -->
+                <section id="section-clients" class="section hidden animate-slide-up">
+                    <div class="table-card">
+                        <div class="table-header">
+                            <div class="table-title">👥 Клиенты</div>
+                            <div class="table-actions">
+                                <button class="btn btn-success" onclick="openModal('client')">➕ Добавить клиента</button>
+                            </div>
+                        </div>
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th onclick="sortTable('clients')">№</th>
+                                        <th onclick="sortTable('clients', 'name')">ФИО / Организация</th>
+                                        <th onclick="sortTable('clients', 'type')">Тип</th>
+                                        <th onclick="sortTable('clients', 'city')">Город</th>
+                                        <th onclick="sortTable('clients', 'phone')">Телефон</th>
+                                        <th onclick="sortTable('clients', 'status')">Статус</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-clients"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. CONTRACTS SECTION -->
+                <section id="section-contracts" class="section hidden animate-slide-up">
+                    <div class="table-card">
+                        <div class="table-header">
+                            <div class="table-title">📄 Договоры</div>
+                            <div class="table-actions">
+                                <button class="btn btn-primary" onclick="openModal('contract')">➕ Новый договор</button>
+                            </div>
+                        </div>
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th onclick="sortTable('contracts')">№</th>
+                                        <th onclick="sortTable('contracts', 'number')">Номер</th>
+                                        <th onclick="sortTable('contracts', 'client')">Клиент</th>
+                                        <th onclick="sortTable('contracts', 'service')">Услуга</th>
+                                        <th onclick="sortTable('contracts', 'amount')">Сумма</th>
+                                        <th onclick="sortTable('contracts', 'status')">Статус</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-contracts"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. SERVICES SECTION -->
+                <section id="section-services" class="section hidden animate-slide-up">
+                    <div class="table-card">
+                        <div class="table-header">
+                            <div class="table-title">🛡️ Справочник услуг</div>
+                            <div class="table-actions">
+                                <button class="btn btn-primary" onclick="openModal('service')">➕ Добавить услугу</button>
+                            </div>
+                        </div>
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th onclick="sortTable('services')">№</th>
+                                        <th onclick="sortTable('services', 'name')">Название</th>
+                                        <th onclick="sortTable('services', 'category')">Категория</th>
+                                        <th onclick="sortTable('services', 'price')">Цена (₽/мес)</th>
+                                        <th onclick="sortTable('services', 'count')">Договоров</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-services"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. EMPLOYEES SECTION -->
+                <section id="section-employees" class="section hidden animate-slide-up">
+                    <div class="table-card">
+                        <div class="table-header">
+                            <div class="table-title">🧑‍ Сотрудники</div>
+                            <div class="table-actions">
+                                <button class="btn btn-primary" onclick="openModal('employee')">➕ Добавить сотрудника</button>
+                            </div>
+                        </div>
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th onclick="sortTable('employees')">№</th>
+                                        <th onclick="sortTable('employees', 'name')">ФИО</th>
+                                        <th onclick="sortTable('employees', 'role')">Должность</th>
+                                        <th onclick="sortTable('employees', 'phone')">Телефон</th>
+                                        <th onclick="sortTable('employees', 'tab')">Табельный №</th>
+                                        <th onclick="sortTable('employees', 'status')">Статус</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-employees"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 6. OBJECTS SECTION -->
+                <section id="section-objects" class="section hidden animate-slide-up">
+                    <div class="table-card">
+                        <div class="table-header">
+                            <div class="table-title">🏢 Объекты</div>
+                            <div class="table-actions">
+                                <button class="btn btn-primary" onclick="openModal('object')">➕ Добавить объект</button>
+                            </div>
+                        </div>
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th onclick="sortTable('objects')">№</th>
+                                        <th onclick="sortTable('objects', 'name')">Название</th>
+                                        <th onclick="sortTable('objects', 'address')">Адрес</th>
+                                        <th onclick="sortTable('objects', 'client')">Клиент</th>
+                                        <th onclick="sortTable('objects', 'type')">Тип охраны</th>
+                                        <th onclick="sortTable('objects', 'area')">Площадь</th>
+                                        <th onclick="sortTable('objects', 'status')">Статус</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-objects"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 7. PAYMENTS SECTION -->
+                <section id="section-payments" class="section hidden animate-slide-up">
+                    <div class="table-card">
+                        <div class="table-header">
+                            <div class="table-title">💰 Платежи</div>
+                            <div class="table-actions">
+                                <button class="btn btn-success" onclick="openModal('payment')">➕ Регистрировать платёж</button>
+                            </div>
+                        </div>
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th onclick="sortTable('payments')">№</th>
+                                        <th onclick="sortTable('payments', 'date')">Дата</th>
+                                        <th onclick="sortTable('payments', 'client')">Клиент</th>
+                                        <th onclick="sortTable('payments', 'contract')">Договор</th>
+                                        <th onclick="sortTable('payments', 'amount')">Сумма</th>
+                                        <th onclick="sortTable('payments', 'method')">Способ</th>
+                                        <th onclick="sortTable('payments', 'status')">Статус</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-payments"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 8. REPORTS SECTION -->
+                <section id="section-reports" class="section hidden animate-slide-up">
+                    <div class="report-controls">
+                        <div class="form-group" style="flex: 1; min-width: 150px;">
+                            <label class="form-label">Период с:</label>
+                            <input type="date" id="report-from" class="form-input">
+                        </div>
+                        <div class="form-group" style="flex: 1; min-width: 150px;">
+                            <label class="form-label">Период по:</label>
+                            <input type="date" id="report-to" class="form-input">
+                        </div>
+                        <div class="form-group" style="flex: 1; min-width: 200px;">
+                            <label class="form-label">Тип отчёта:</label>
+                            <select id="report-type" class="form-input">
+                                <option value="finance">Финансовый отчёт</option>
+                                <option value="clients">Отчёт по клиентам</option>
+                                <option value="services">Отчёт по услугам</option>
+                                <option value="employees">Отчёт по сотрудникам</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" onclick="generateReport()">📊 Сформировать</button>
+                        <button class="btn btn-secondary" onclick="window.print()">🖨️ Печать</button>
+                    </div>
+                    <div id="report-result" class="hidden" style="background: var(--bg-secondary); padding: 2rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color);"></div>
+                </section>
+
+                <!-- 9. SECURITY SECTION -->
+                <section id="section-security" class="section hidden animate-slide-up">
+                    <div class="stats-grid">
+                        <div class="stat-card green">
+                            <div class="stat-value">98%</div>
+                            <div class="stat-label">Уровень защиты</div>
+                        </div>
+                        <div class="stat-card blue">
+                            <div class="stat-value">247</div>
+                            <div class="stat-label">Входов в систему</div>
+                        </div>
+                        <div class="stat-card yellow">
+                            <div class="stat-value">12</div>
+                            <div class="stat-label">Предупреждений</div>
+                        </div>
+                        <div class="stat-card red">
+                            <div class="stat-value">2</div>
+                            <div class="stat-label">Инцидентов</div>
+                        </div>
+                    </div>
+
+                    <div class="table-card">
+                        <div class="table-header">
+                            <div class="table-title">📋 Журнал аудита</div>
+                        </div>
+                        <div class="audit-log" id="audit-log-list">
+                            <!-- Audit logs generated by JS -->
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+
+        <!-- RIGHT PANEL -->
+        <aside class="right-panel">
+            <div class="panel-section">
+                <div class="panel-section-title">🚨 Системные уведомления</div>
+                <div class="notification-card">
+                    <div class="notif-icon warn">⚠️</div>
+                    <div class="notif-content">
+                        <h4>Истекает договор</h4>
+                        <p>ООО "ТехноСтрой" - 5 дней</p>
+                    </div>
+                </div>
+                <div class="notification-card">
+                    <div class="notif-icon danger">⏰</div>
+                    <div class="notif-content">
+                        <h4>Просрочен платёж</h4>
+                        <p>Иванов И.И. - 12 000 ₽</p>
+                    </div>
+                </div>
+                <div class="notification-card">
+                    <div class="notif-icon success">✅</div>
+                    <div class="notif-content">
+                        <h4>Новый клиент</h4>
+                        <p>АО "Кировлес" добавлен</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="panel-section-title">📊 Быстрая статистика</div>
+                <div class="stat-mini">
+                    <span class="stat-mini-label">Сегодня платежей</span>
+                    <span class="stat-mini-value text-blue">23</span>
+                </div>
+                <div class="stat-mini">
+                    <span class="stat-mini-label">На сумму</span>
+                    <span class="stat-mini-value text-green">1 240 000 ₽</span>
+                </div>
+                <div class="stat-mini">
+                    <span class="stat-mini-label">Новых клиентов</span>
+                    <span class="stat-mini-value text-blue">5</span>
+                </div>
+                <div class="stat-mini">
+                    <span class="stat-mini-label">Просрочено</span>
+                    <span class="stat-mini-value text-red">2</span>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="panel-section-title">🕐 Последняя активность</div>
+                <div class="activity-item">
+                    <div class="activity-dot">💰</div>
+                    <div>
+                        <div class="activity-text"><strong>Добавлен платёж</strong> от ООО "ТехноСтрой"</div>
+                        <div class="activity-time">10 минут назад</div>
+                    </div>
+                </div>
+                <div class="activity-item">
+                    <div class="activity-dot">📄</div>
+                    <div>
+                        <div class="activity-text"><strong>Обновлён договор</strong> ДС-2025-001</div>
+                        <div class="activity-time">1 час назад</div>
+                    </div>
+                </div>
+                <div class="activity-item">
+                    <div class="activity-dot">👥</div>
+                    <div>
+                        <div class="activity-text"><strong>Зарегистрирован</strong> новый клиент</div>
+                        <div class="activity-time">3 часа назад</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="panel-section-title">🔐 Безопасность</div>
+                <div style="background: rgba(16, 185, 129, 0.1); padding: 1rem; border-radius: var(--radius-md); margin-bottom: 1rem; border: 1px solid rgba(16, 185, 129, 0.2);">
+                    <div style="font-size: 0.8rem; color: var(--text-secondary);">Уровень защиты</div>
+                    <div style="font-size: 1.2rem; font-weight: 700; color: var(--accent-green);">Высокий</div>
+                    <div style="height: 4px; background: var(--bg-tertiary); border-radius: 2px; margin-top: 8px; overflow: hidden;">
+                        <div style="width: 95%; height: 100%; background: var(--accent-green);"></div>
+                    </div>
+                </div>
+                <div style="background: rgba(245, 158, 11, 0.1); padding: 1rem; border-radius: var(--radius-md); border: 1px solid rgba(245, 158, 11, 0.2); font-size: 0.85rem; color: var(--accent-yellow);">
+                    ⚠️ 2 договора истекают через 5 дней
+                </div>
+            </div>
+        </aside>
+
+    </div>
+
+    <!-- ==========================================
+         МОДАЛЬНОЕ ОКНО
+         ========================================== -->
+    <div id="modal-overlay" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="modal-title" id="modal-title">Заголовок</div>
+                <button class="modal-close" onclick="closeModal()">✕</button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- Content injected by JS -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal()">Отмена</button>
+                <button class="btn btn-primary" id="modal-save-btn" onclick="saveModalData()">💾 Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         JAVASCRIPT ЛОГИКА
+         ========================================== -->
+    <script>
+        /* ==========================================
+           1. ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ И ДАННЫЕ
+           ========================================== */
+        let clients = [];
+        let contracts = [];
+        let services = [];
+        let employees = [];
+        let objects = [];
+        let payments = [];
+        
+        let currentModalType = '';
+        let currentEditId = null;
+        let charts = {};
+        let captchaA = 0;
+        let captchaB = 0;
+
+        /* ==========================================
+           2. ИНИЦИАЛИЗАЦИЯ И ГЕНЕРАЦИЯ ДАННЫХ
+           ========================================== */
+        document.addEventListener('DOMContentLoaded', () => {
+            generateCaptcha();
+            initDemoData();
+            setupEventListeners();
+        });
+
+        function initDemoData() {
+            // --- Генерация 30 клиентов ---
+            const clientNames = [
+                'ООО "ТехноСтрой"', 'ТЦ "Вятка Плаза"', 'Иванов Иван Иванович', 'Склад "Логистик-43"',
+                'АО "Кировлес"', 'ООО "КировЭнерго"', 'Петрова Мария Сергеевна', 'ООО "Альфа-Банк"',
+                'ТЦ "Гринвич"', 'ООО "СтройМонтаж"', 'Сидоров Алексей Петрович', 'ООО "ВяткаТорг"',
+                'АО "Кировский Завод"', 'ООО "Мегаполис"', 'Кузнецова Елена Владимировна',
+                'ООО "ПромСервис"', 'ТЦ "Европа"', 'ООО "КировСнаб"', 'Волков Дмитрий Александрович',
+                'ООО "ТрансЛогистик"', 'АО "КировНефть"', 'ООО "СтройИнвест"', 'Морозова Анна Игоревна',
+                'ООО "КировАгро"', 'ТЦ "Макси"', 'ООО "Промышленные Технологии"', 'Новиков Сергей Михайлович',
+                'ООО "КировСтрой"', 'АО "ВяткаГаз"', 'ООО "ФинансГрупп"'
+            ];
+            const cities = ['Киров', 'Кирово-Чепецк', 'Слободской', 'Вятские Поляны', 'Котельнич'];
+            
+            clientNames.forEach((name, index) => {
+                clients.push({
+                    id: index + 1,
+                    name: name,
+                    type: index % 3 === 0 ? 'Физ. лицо' : 'Юр. лицо',
+                    city: cities[index % cities.length],
+                    phone: `+7 (8332) ${String(500000 + index * 1000).slice(0, 2)}-${String(500000 + index * 1000).slice(2, 4)}-${String(500000 + index * 1000).slice(4, 6)}`,
+                    status: index % 5 === 0 ? 'Неактивный' : 'Активный',
+                    date: `2024-${String(index % 12 + 1).padStart(2, '0')}-15`
+                });
+            });
+
+            // --- Генерация 12 услуг ---
+            const serviceList = [
+                { name: 'Физическая охрана объекта', category: 'Базовая', price: 45000 },
+                { name: 'Видеонаблюдение (8 камер)', category: 'Мониторинг', price: 18000 },
+                { name: 'Тревожная кнопка', category: 'Сигнализация', price: 12000 },
+                { name: 'Сопровождение грузов', category: 'Логистика', price: 85000 },
+                { name: 'Охрана мероприятий', category: 'Разовая', price: 35000 },
+                { name: 'Пультовая охрана', category: 'Мониторинг', price: 8000 },
+                { name: 'Консультации по безопасности', category: 'Консалтинг', price: 5000 },
+                { name: 'Установка сигнализации', category: 'Монтаж', price: 25000 },
+                { name: 'Патрулирование', category: 'Мобильная группа', price: 30000 },
+                { name: 'Контроль доступа', category: 'СКУД', price: 15000 },
+                { name: 'Охрана периметра', category: 'Периметр', price: 40000 },
+                { name: 'Техническое обслуживание', category: 'Сервис', price: 10000 }
+            ];
+            services = serviceList.map((s, i) => ({ id: i + 1, ...s }));
+
+            // --- Генерация 45 договоров ---
+            for (let i = 0; i < 45; i++) {
+                const client = clients[i % clients.length];
+                const service = services[i % services.length];
+                contracts.push({
+                    id: i + 1,
+                    number: `ДС-2025-${String(i + 1).padStart(3, '0')}`,
+                    client: client.name,
+                    service: service.name,
+                    amount: service.price,
+                    start: `2025-01-${String(i % 28 + 1).padStart(2, '0')}`,
+                    end: `2026-01-${String(i % 28 + 1).padStart(2, '0')}`,
+                    status: i % 7 === 0 ? 'На подписании' : i % 10 === 0 ? 'Расторгнут' : 'Действует'
+                });
+            }
+
+            // --- Генерация 40 сотрудников ---
+            const employeeNames = [
+                'Петров Сергей Алексеевич', 'Сидорова Елена Викторовна', 'Кузнецов Дмитрий Олегович',
+                'Волкова Анна Михайловна', 'Смирнов Игорь Петрович', 'Козлова Мария Сергеевна',
+                'Новиков Александр Владимирович', 'Морозова Ольга Ивановна', 'Лебедев Павел Андреевич',
+                'Соколова Татьяна Николаевна', 'Попов Дмитрий Сергеевич', 'Васильева Елена Александровна',
+                'Михайлов Алексей Петрович', 'Федорова Наталья Владимировна', 'Павлов Сергей Михайлович',
+                'Семенова Ирина Петровна', 'Голубев Андрей Александрович', 'Виноградова Ольга Сергеевна',
+                'Богданов Павел Владимирович', 'Воробьева Татьяна Ивановна', 'Федоров Дмитрий Алексеевич',
+                'Михайлова Елена Сергеевна', 'Алексеев Павел Дмитриевич', 'Степанова Ольга Петровна',
+                'Яковлев Сергей Владимирович', 'Павлова Татьяна Михайловна', 'Орлов Алексей Сергеевич',
+                'Дмитриева Ольга Владимировна', 'Егоров Павел Алексеевич', 'Козлова Татьяна Сергеевна',
+                'Макаров Дмитрий Петрович', 'Иванова Ольга Алексеевна', 'Захаров Павел Сергеевич',
+                'Никитина Татьяна Владимировна', 'Соловьев Алексей Петрович', 'Кузьмина Ольга Сергеевна',
+                'Фролов Павел Владимирович', 'Медведева Татьяна Алексеевна', 'Лебедев Сергей Петрович',
+                'Попова Ольга Дмитриевна'
+            ];
+            const roles = ['Охранник', 'Старший смены', 'Начальник охраны', 'Менеджер', 'Диспетчер', 'Инженер'];
+            
+            employeeNames.forEach((name, index) => {
+                employees.push({
+                    id: index + 1,
+                    name: name,
+                    role: roles[index % roles.length],
+                    phone: `+7 (900) ${String(100 + index).padStart(3, '0')}-${String(1000 + index * 10).slice(-2)}-${String(1000 + index * 10).slice(-2)}`,
+                    tab: String(index + 1).padStart(3, '0'),
+                    hireDate: `2024-${String(index % 12 + 1).padStart(2, '0')}-01`,
+                    status: index % 8 === 0 ? 'В отпуске' : index % 15 === 0 ? 'Уволен' : 'Работает'
+                });
+            });
+
+            // --- Генерация 38 объектов ---
+            const objectNames = [
+                'Склад №1', 'Офис центральный', 'ТЦ "Вятка"', 'Производственный цех',
+                'Автостоянка', 'Квартира 45', 'Магазин "Продукты"', 'Банковский офис',
+                'Школа №12', 'Детский сад №5', 'Больница', 'Поликлиника',
+                'Ресторан "Центральный"', 'Отель "Киров"', 'Фитнес-клуб', 'Кинотеатр',
+                'Библиотека', 'Музей', 'Театр', 'Стадион', 'Парк отдыха',
+                'Торговый центр', 'Бизнес-центр', 'Логистический центр', 'АЗС',
+                'Аптека', 'Салон красоты', 'Нотариус', 'Адвокатская контора',
+                'Страховая компания', 'Турагентство', 'Автосалон', 'СТО',
+                'Пункт выдачи заказов', 'Почтовое отделение', 'Банкомат', 'Офисное здание', 'Завод'
+            ];
+            const addresses = [
+                'ул. Лепсе 4/3', 'ул. Ленина 12', 'ул. Коммуны 10', 'пр. Кирова 25',
+                'ул. Воровского 15', 'ул. Гоголя 8', 'ул. Карла Маркса 30', 'ул. Свободы 45',
+                'ул. К.Либкнехта 18', 'ул. Дзержинского 22', 'ул. Горького 35', 'ул. Чехова 12',
+                'ул. Пушкина 28', 'ул. Тургенева 15', 'ул. Лермонтова 20', 'ул. Некрасова 8',
+                'ул. Островского 33', 'ул. Герцена 17', 'ул. Белинского 25', 'ул. Радищева 12',
+                'ул. Чернышевского 30', 'ул. Добролюбова 18', 'ул. Писарева 22', 'ул. Салтыкова-Щедрина 15',
+                'ул. Маяковского 28', 'ул. Есенина 12', 'ул. Блока 20', 'ул. Ахматовой 15',
+                'ул. Цветаевой 18', 'ул. Пастернака 25', 'ул. Асеева 12', 'ул. Заболоцкого 20',
+                'ул. Твардовского 15', 'ул. Исаковского 18', 'ул. Симонова 22', 'ул. Рождественского 12', 'ул. Евтушенко 25', 'ул. Вознесенского 18'
+            ];
+            const objectTypes = ['Постовая', 'Патрульная', 'Видеонаблюдение', 'Сигнализация', 'Комбинированная'];
+
+            objectNames.forEach((name, index) => {
+                const client = clients[index % clients.length];
+                objects.push({
+                    id: index + 1,
+                    name: name,
+                    address: addresses[index],
+                    client: client.name,
+                    type: objectTypes[index % objectTypes.length],
+                    area: Math.floor(Math.random() * 2000) + 50,
+                    status: index % 6 === 0 ? 'Не охраняется' : index % 10 === 0 ? 'На подключении' : 'Под охраной'
+                });
+            });
+
+            // --- Генерация 60 платежей ---
+            for (let i = 0; i < 60; i++) {
+                const contract = contracts[i % contracts.length];
+                payments.push({
+                    id: i + 1,
+                    date: `2025-${String(i % 12 + 1).padStart(2, '0')}-${String(i % 28 + 1).padStart(2, '0')}`,
+                    client: contract.client,
+                    contract: contract.number,
+                    amount: contract.amount,
+                    method: i % 4 === 0 ? 'Наличные' : i % 4 === 1 ? 'Карта' : i % 4 === 2 ? 'Перевод' : 'Онлайн',
+                    status: i % 8 === 0 ? 'Просрочен' : i % 10 === 0 ? 'Ожидает' : 'Оплачен'
+                });
+            }
+        }
+
+        /* ==========================================
+           3. УПРАВЛЕНИЕ ИНТЕРФЕЙСОМ
+           ========================================== */
+        function setupEventListeners() {
+            // Login Form
+            document.getElementById('login-form').addEventListener('submit', handleLogin);
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('login-user').value.trim().toLowerCase();
+            const p = document.getElementById('login-pass').value.trim();
+            const a = parseInt(document.getElementById('captcha-input').value);
+
+            if (u === 'admin' && p === 'admin' && a === (captchaA + captchaB)) {
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('app-container').classList.remove('hidden');
+                renderAll();
+            } else {
+                alert('Ошибка входа: неверные данные или CAPTCHA.');
+                generateCaptcha();
+            }
+        }
+
+        function generateCaptcha() {
+            captchaA = Math.floor(Math.random() * 9) + 1;
+            captchaB = Math.floor(Math.random() * 9) + 1;
+            document.getElementById('captcha-text').textContent = `${captchaA} + ${captchaB}`;
+            document.getElementById('captcha-input').value = '';
+        }
+
+        function logout() {
+            if (confirm('Вы уверены, что хотите выйти из аккаунта?')) {
+                sessionStorage.removeItem('simuran_session');
+                location.reload();
+            }
+        }
+
+        function showSection(sectionId) {
+            // Update Nav
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            const navItem = document.querySelector(`.nav-item[onclick="showSection('${sectionId}')"]`);
+            if (navItem) navItem.classList.add('active');
+
+            // Update Sections
+            document.querySelectorAll('.section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById(`section-${sectionId}`);
+            if (target) {
+                target.classList.remove('hidden');
+                // Re-trigger animation
+                target.classList.remove('animate-slide-up');
+                void target.offsetWidth; // trigger reflow
+                target.classList.add('animate-slide-up');
+            }
+
+            // Update Title
+            const titles = {
+                'dashboard': 'Панель управления',
+                'clients': 'Клиенты',
+                'contracts': 'Договоры',
+                'services': 'Услуги',
+                'employees': 'Сотрудники',
+                'objects': 'Объекты',
+                'payments': 'Платежи',
+                'reports': 'Отчёты',
+                'security': 'Безопасность'
+            };
+            document.getElementById('page-title').textContent = titles[sectionId] || 'Панель управления';
+
+            // Specific logic
+            if (sectionId === 'dashboard') initCharts();
+        }
+
+        /* ==========================================
+           4. РЕНДЕРИНГ ДАННЫХ
+           ========================================== */
+        function renderAll() {
+            renderStats();
+            renderTable('clients', renderClientRow);
+            renderTable('contracts', renderContractRow);
+            renderTable('services', renderServiceRow);
+            renderTable('employees', renderEmployeeRow);
+            renderTable('objects', renderObjectRow);
+            renderTable('payments', renderPaymentRow);
+            renderTopClients();
+            renderAuditLog();
+            initCharts();
+        }
+
+        function renderStats() {
+            document.getElementById('stat-clients').textContent = clients.length;
+            document.getElementById('stat-contracts').textContent = contracts.filter(c => c.status === 'Действует').length;
+            
+            const revenue = contracts.filter(c => c.status === 'Действует').reduce((sum, c) => sum + (c.amount || 0), 0);
+            document.getElementById('stat-revenue').textContent = (revenue / 1000000).toFixed(1) + 'M ₽';
+            
+            document.getElementById('stat-objects').textContent = objects.filter(o => o.status === 'Под охраной').length;
+            document.getElementById('stat-employees').textContent = employees.filter(e => e.status === 'Работает').length;
+            document.getElementById('stat-services').textContent = services.length;
+        }
+
+        function renderTable(type, rowFn) {
+            const data = eval(type); // clients, contracts etc.
+            const tbody = document.getElementById(`table-${type}`);
+            if (!tbody) return;
+
+            tbody.innerHTML = data.map((item, index) => rowFn(item, index + 1)).join('');
+        }
+
+        function renderClientRow(c, i) {
+            return `<tr>
+                <td>${i}</td>
+                <td>${c.name}</td>
+                <td>${c.type}</td>
+                <td>${c.city}</td>
+                <td>${c.phone}</td>
+                <td><span class="badge ${c.status === 'Активный' ? 'badge-success' : 'badge-danger'}">${c.status}</span></td>
+                <td>
+                    <button class="action-btn edit" onclick="openModal('client', ${c.id})">✏️</button>
+                    <button class="action-btn delete" onclick="deleteItem('clients', ${c.id})">🗑️</button>
+                </td>
+            </tr>`;
+        }
+
+        function renderContractRow(c, i) {
+            let badgeClass = 'badge-info';
+            if (c.status === 'Действует') badgeClass = 'badge-success';
+            else if (c.status === 'Расторгнут') badgeClass = 'badge-danger';
+            else if (c.status === 'На подписании') badgeClass = 'badge-warning';
+
+            return `<tr>
+                <td>${i}</td>
+                <td>${c.number}</td>
+                <td>${c.client}</td>
+                <td>${c.service}</td>
+                <td>${(c.amount || 0).toLocaleString()} ₽</td>
+                <td><span class="badge ${badgeClass}">${c.status}</span></td>
+                <td>
+                    <button class="action-btn edit" onclick="openModal('contract', ${c.id})">✏️</button>
+                    <button class="action-btn delete" onclick="deleteItem('contracts', ${c.id})">🗑️</button>
+                </td>
+            </tr>`;
+        }
+
+        function renderServiceRow(s, i) {
+            const count = contracts.filter(c => c.service === s.name).length;
+            return `<tr>
+                <td>${i}</td>
+                <td>${s.name}</td>
+                <td>${s.category}</td>
+                <td>${(s.price || 0).toLocaleString()} ₽</td>
+                <td>${count}</td>
+                <td>
+                    <button class="action-btn edit" onclick="openModal('service', ${s.id})">✏️</button>
+                    <button class="action-btn delete" onclick="deleteItem('services', ${s.id})">🗑️</button>
+                </td>
+            </tr>`;
+        }
+
+        function renderEmployeeRow(e, i) {
+            let badgeClass = 'badge-success';
+            if (e.status === 'Уволен') badgeClass = 'badge-danger';
+            else if (e.status === 'В отпуске') badgeClass = 'badge-warning';
+
+            return `<tr>
+                <td>${i}</td>
+                <td>${e.name}</td>
+                <td>${e.role}</td>
+                <td>${e.phone}</td>
+                <td>${e.tab}</td>
+                <td><span class="badge ${badgeClass}">${e.status}</span></td>
+                <td>
+                    <button class="action-btn edit" onclick="openModal('employee', ${e.id})">✏️</button>
+                    <button class="action-btn delete" onclick="deleteItem('employees', ${e.id})">🗑️</button>
+                </td>
+            </tr>`;
+        }
+
+        function renderObjectRow(o, i) {
+            let badgeClass = 'badge-success';
+            if (o.status === 'Не охраняется') badgeClass = 'badge-danger';
+            else if (o.status === 'На подключении') badgeClass = 'badge-warning';
+
+            return `<tr>
+                <td>${i}</td>
+                <td>${o.name}</td>
+                <td>${o.address}</td>
+                <td>${o.client}</td>
+                <td>${o.type}</td>
+                <td>${o.area} м²</td>
+                <td><span class="badge ${badgeClass}">${o.status}</span></td>
+                <td>
+                    <button class="action-btn edit" onclick="openModal('object', ${o.id})">✏️</button>
+                    <button class="action-btn delete" onclick="deleteItem('objects', ${o.id})">🗑️</button>
+                </td>
+            </tr>`;
+        }
+
+        function renderPaymentRow(p, i) {
+            let badgeClass = 'badge-success';
+            if (p.status === 'Просрочен') badgeClass = 'badge-danger';
+            else if (p.status === 'Ожидает') badgeClass = 'badge-warning';
+
+            return `<tr>
+                <td>${i}</td>
+                <td>${p.date}</td>
+                <td>${p.client}</td>
+                <td>${p.contract}</td>
+                <td>${(p.amount || 0).toLocaleString()} ₽</td>
+                <td>${p.method}</td>
+                <td><span class="badge ${badgeClass}">${p.status}</span></td>
+                <td>
+                    <button class="action-btn edit" onclick="openModal('payment', ${p.id})">✏️</button>
+                    <button class="action-btn delete" onclick="deleteItem('payments', ${p.id})">🗑️</button>
+                </td>
+            </tr>`;
+        }
+
+        function renderTopClients() {
+            const clientStats = {};
+            contracts.filter(c => c.status === 'Действует').forEach(c => {
+                if (!clientStats[c.client]) {
+                    const client = clients.find(cl => cl.name === c.client);
+                    clientStats[c.client] = { name: c.client, city: client ? client.city : '—', count: 0, total: 0 };
+                }
+                clientStats[c.client].count++;
+                clientStats[c.client].total += c.amount;
+            });
+            
+            const sorted = Object.values(clientStats).sort((a, b) => b.total - a.total).slice(0, 10);
+            const tbody = document.getElementById('table-top-clients');
+            if (tbody) {
+                tbody.innerHTML = sorted.map(c => `
+                    <tr>
+                        <td>${c.name}</td>
+                        <td>${c.city}</td>
+                        <td>${c.count}</td>
+                        <td>${c.total.toLocaleString()} ₽</td>
+                        <td><span class="badge badge-success">Активен</span></td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function renderAuditLog() {
+            const logs = [
+                { time: '2025-01-15 14:30:22', user: 'Александр Волков', action: 'Вход в систему', ip: '192.168.1.100' },
+                { time: '2025-01-15 14:25:10', user: 'Петров С.А.', action: 'Изменение договора ДС-2025-001', ip: '192.168.1.105' },
+                { time: '2025-01-15 13:45:33', user: 'Неизвестный', action: 'Попытка входа', ip: '10.0.0.55' },
+                { time: '2025-01-15 12:10:05', user: 'Александр Волков', action: 'Добавление клиента ООО "Альфа"', ip: '192.168.1.100' },
+                { time: '2025-01-15 11:55:42', user: 'Сидорова Е.В.', action: 'Регистрация платежа', ip: '192.168.1.110' },
+                { time: '2025-01-15 10:30:00', user: 'Система', action: 'Резервное копирование', ip: '127.0.0.1' }
+            ];
+            const container = document.getElementById('audit-log-list');
+            if (container) {
+                container.innerHTML = logs.map(l => `
+                    <div class="audit-row">
+                        <div class="audit-time">${l.time}</div>
+                        <div class="audit-user">${l.user}</div>
+                        <div class="audit-action">${l.action}</div>
+                        <div class="audit-ip">${l.ip}</div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        /* ==========================================
+           5. ГРАФИКИ (CHART.JS)
+           ========================================== */
+        function initCharts() {
+            // 1. Revenue Chart
+            const ctxR = document.getElementById('chart-revenue');
+            if (ctxR) {
+                if (charts.revenue) charts.revenue.destroy();
+                charts.revenue = new Chart(ctxR, {
+                    type: 'line',
+                    data: {
+                        labels: ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн'],
+                        datasets: [{
+                            label: 'Выручка',
+                            data: [350000, 420000, 380000, 510000, 480000, 570000],
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { grid: { color: '#334155' }, ticks: { color: '#94a3b8' } },
+                            x: { grid: { color: '#334155' }, ticks: { color: '#94a3b8' } }
+                        }
+                    }
+                });
+            }
+
+            // 2. Services Chart
+            const ctxS = document.getElementById('chart-services');
+            if (ctxS) {
+                if (charts.services) charts.services.destroy();
+                const counts = services.map(s => contracts.filter(c => c.service === s.name).length);
+                charts.services = new Chart(ctxS, {
+                    type: 'doughnut',
+                    data: {
+                        labels: services.map(s => s.name),
+                        datasets: [{
+                            data: counts,
+                            backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316', '#84cc16', '#14b8a6', '#a855f7', '#ef4444', '#22d3ee'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', padding: 15, font: { size: 10 } } } }
+                    }
+                });
+            }
+
+            // 3. Activity Chart
+            const ctxA = document.getElementById('chart-activity');
+            if (ctxA) {
+                if (charts.activity) charts.activity.destroy();
+                charts.activity = new Chart(ctxA, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+                        datasets: [{
+                            label: 'Активность',
+                            data: [65, 78, 90, 81, 86, 45, 30],
+                            backgroundColor: '#8b5cf6',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { grid: { color: '#334155' }, ticks: { color: '#94a3b8' } },
+                            x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+                        }
+                    }
+                });
+            }
+
+            // 4. Forecast Chart
+            const ctxF = document.getElementById('chart-forecast');
+            if (ctxF) {
+                if (charts.forecast) charts.forecast.destroy();
+                charts.forecast = new Chart(ctxF, {
+                    type: 'line',
+                    data: {
+                        labels: ['Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'],
+                        datasets: [{
+                            label: 'Прогноз',
+                            data: [600000, 650000, 620000, 700000, 750000, 800000],
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { grid: { color: '#334155' }, ticks: { color: '#94a3b8' } },
+                            x: { grid: { color: '#334155' }, ticks: { color: '#94a3b8' } }
+                        }
+                    }
+                });
+            }
+        }
+
+        /* ==========================================
+           6. МОДАЛЬНЫЕ ОКНА И CRUD
+           ========================================== */
+        function openModal(type, id = null) {
+            currentModalType = type;
+            currentEditId = id;
+            const modal = document.getElementById('modal-overlay');
+            const title = document.getElementById('modal-title');
+            const body = document.getElementById('modal-body');
+            
+            let html = '';
+            let item = null;
+
+            // Find item if editing
+            if (id) {
+                const arr = eval(type);
+                item = arr.find(x => x.id === id);
+            }
+
+            const titles = {
+                'client': id ? 'Редактировать клиента' : 'Добавить клиента',
+                'contract': id ? 'Редактировать договор' : 'Новый договор',
+                'service': id ? 'Редактировать услугу' : 'Добавить услугу',
+                'employee': id ? 'Редактировать сотрудника' : 'Добавить сотрудника',
+                'object': id ? 'Редактировать объект' : 'Добавить объект',
+                'payment': id ? 'Редактировать платёж' : 'Регистрация платежа'
+            };
+            title.textContent = titles[type];
+
+            // Generate Form Fields
+            if (type === 'client') {
+                html = `
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label class="form-label">ФИО / Организация</label>
+                            <input type="text" id="m-name" class="form-input" value="${item ? item.name : ''}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Тип</label>
+                            <select id="m-type" class="form-input">
+                                <option ${item && item.type === 'Юр. лицо' ? 'selected' : ''}>Юр. лицо</option>
+                                <option ${item && item.type === 'Физ. лицо' ? 'selected' : ''}>Физ. лицо</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Город</label>
+                            <input type="text" id="m-city" class="form-input" value="${item ? item.city : ''}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Телефон</label>
+                            <input type="text" id="m-phone" class="form-input" value="${item ? item.phone : ''}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Статус</label>
+                            <select id="m-status" class="form-input">
+                                <option ${item && item.status === 'Активный' ? 'selected' : ''}>Активный</option>
+                                <option ${item && item.status === 'Неактивный' ? 'selected' : ''}>Неактивный</option>
+                            </select>
+                        </div>
+                    </div>`;
+            } else if (type === 'contract') {
+                html = `
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">Номер</label>
+                            <input type="text" id="m-number" class="form-input" value="${item ? item.number : ''}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Клиент</label>
+                            <select id="m-client" class="form-input">
+                                ${clients.map(c => `<option ${item && item.client === c.name ? 'selected' : ''}>${c.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Услуга</label>
+                            <select id="m-service" class="form-input">
+                                ${services.map(s => `<option ${item && item.service === s.name ? 'selected' : ''}>${s.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Сумма (₽/мес)</label>
+                            <input type="number" id="m-amount" class="form-input" value="${item ? item.amount : ''}">
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label">Статус</label>
+                            <select id="m-status" class="form-input">
+                                <option ${item && item.status === 'Действует' ? 'selected' : ''}>Действует</option>
+                                <option ${item && item.status === 'На подписании' ? 'selected' : ''}>На подписании</option>
+                                <option ${item && item.status === 'Завершён' ? 'selected' : ''}>Завершён</option>
+                                <option ${item && item.status === 'Расторгнут' ? 'selected' : ''}>Расторгнут</option>
+                            </select>
+                        </div>
+                    </div>`;
+            } else if (type === 'service') {
+                html = `
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label class="form-label">Название</label>
+                            <input type="text" id="m-name" class="form-input" value="${item ? item.name : ''}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Категория</label>
+                            <select id="m-category" class="form-input">
+                                <option ${item && item.category === 'Базовая' ? 'selected' : ''}>Базовая</option>
+                                <option ${item && item.category === 'Мониторинг' ? 'selected' : ''}>Мониторинг</option>
+                                <option ${item && item.category === 'Сигнализация' ? 'selected' : ''}>Сигнализация</option>
+                                <option ${item && item.category === 'Логистика' ? 'selected' : ''}>Логистика</option>
+                                <option ${item && item.category === 'Разовая' ? 'selected' : ''}>Разовая</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Цена (₽/мес)</label>
+                            <input type="number" id="m-price" class="form-input" value="${item ? item.price : ''}">
+                        </div>
+                    </div>`;
+            } else if (type === 'employee') {
+                html = `
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label class="form-label">ФИО</label>
+                            <input type="text" id="m-name" class="form-input" value="${item ? item.name : ''}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Должность</label>
+                            <select id="m-role" class="form-input">
+                                <option ${item && item.role === 'Охранник' ? 'selected' : ''}>Охранник</option>
+                                <option ${item && item.role === 'Старший смены' ? 'selected' : ''}>Старший смены</option>
+                                <option ${item && item.role === 'Начальник охраны' ? 'selected' : ''}>Начальник охраны</option>
+                                <option ${item && item.role === 'Менеджер' ? 'selected' : ''}>Менеджер</option>
+                                <option ${item && item.role === 'Диспетчер' ? 'selected' : ''}>Диспетчер</option>
+                                <option ${item && item.role === 'Инженер' ? 'selected' : ''}>Инженер</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Телефон</label>
+                            <input type="text" id="m-phone" class="form-input" value="${item ? item.phone : ''}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Табельный №</label>
+                            <input type="text" id="m-tab" class="form-input" value="${item ? item.tab : ''}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Статус</label>
+                            <select id="m-status" class="form-input">
+                                <option ${item && item.status === 'Работает' ? 'selected' : ''}>Работает</option>
+                                <option ${item && item.status === 'В отпуске' ? 'selected' : ''}>В отпуске</option>
+                                <option ${item && item.status === 'Уволен' ? 'selected' : ''}>Уволен</option>
+                            </select>
+                        </div>
+                    </div>`;
+            } else if (type === 'object') {
+                html = `
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label class="form-label">Название</label>
+                            <input type="text" id="m-name" class="form-input" value="${item ? item.name : ''}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Адрес</label>
+                            <input type="text" id="m-address" class="form-input" value="${item ? item.address : ''}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Клиент</label>
+                            <select id="m-client" class="form-input">
+                                ${clients.map(c => `<option ${item && item.client === c.name ? 'selected' : ''}>${c.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Тип охраны</label>
+                            <select id="m-type" class="form-input">
+                                <option ${item && item.type === 'Постовая' ? 'selected' : ''}>Постовая</option>
+                                <option ${item && item.type === 'Патрульная' ? 'selected' : ''}>Патрульная</option>
+                                <option ${item && item.type === 'Видеонаблюдение' ? 'selected' : ''}>Видеонаблюдение</option>
+                                <option ${item && item.type === 'Сигнализация' ? 'selected' : ''}>Сигнализация</option>
+                                <option ${item && item.type === 'Комбинированная' ? 'selected' : ''}>Комбинированная</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Площадь (м²)</label>
+                            <input type="number" id="m-area" class="form-input" value="${item ? item.area : ''}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Статус</label>
+                            <select id="m-status" class="form-input">
+                                <option ${item && item.status === 'Под охраной' ? 'selected' : ''}>Под охраной</option>
+                                <option ${item && item.status === 'Не охраняется' ? 'selected' : ''}>Не охраняется</option>
+                                <option ${item && item.status === 'На подключении' ? 'selected' : ''}>На подключении</option>
+                            </select>
+                        </div>
+                    </div>`;
+            } else if (type === 'payment') {
+                html = `
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label">Дата</label>
+                            <input type="date" id="m-date" class="form-input" value="${item ? item.date : ''}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Клиент</label>
+                            <select id="m-client" class="form-input">
+                                ${clients.map(c => `<option ${item && item.client === c.name ? 'selected' : ''}>${c.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Договор</label>
+                            <select id="m-contract" class="form-input">
+                                ${contracts.map(c => `<option ${item && item.contract === c.number ? 'selected' : ''}>${c.number}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Сумма (₽)</label>
+                            <input type="number" id="m-amount" class="form-input" value="${item ? item.amount : ''}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Способ оплаты</label>
+                            <select id="m-method" class="form-input">
+                                <option ${item && item.method === 'Наличные' ? 'selected' : ''}>Наличные</option>
+                                <option ${item && item.method === 'Карта' ? 'selected' : ''}>Карта</option>
+                                <option ${item && item.method === 'Перевод' ? 'selected' : ''}>Перевод</option>
+                                <option ${item && item.method === 'Онлайн' ? 'selected' : ''}>Онлайн</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Статус</label>
+                            <select id="m-status" class="form-input">
+                                <option ${item && item.status === 'Оплачен' ? 'selected' : ''}>Оплачен</option>
+                                <option ${item && item.status === 'Ожидает' ? 'selected' : ''}>Ожидает</option>
+                                <option ${item && item.status === 'Просрочен' ? 'selected' : ''}>Просрочен</option>
+                            </select>
+                        </div>
+                    </div>`;
+            }
+
+            body.innerHTML = html;
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-overlay').classList.remove('active');
+            currentModalType = '';
+            currentEditId = null;
+        }
+
+        function saveModalData() {
+            const arr = eval(currentModalType);
+            let data = {};
+
+            // Collect Data
+            if (currentModalType === 'client') {
+                data = {
+                    name: document.getElementById('m-name').value,
+                    type: document.getElementById('m-type').value,
+                    city: document.getElementById('m-city').value,
+                    phone: document.getElementById('m-phone').value,
+                    status: document.getElementById('m-status').value
+                };
+            } else if (currentModalType === 'contract') {
+                data = {
+                    number: document.getElementById('m-number').value,
+                    client: document.getElementById('m-client').value,
+                    service: document.getElementById('m-service').value,
+                    amount: parseInt(document.getElementById('m-amount').value) || 0,
+                    status: document.getElementById('m-status').value
+                };
+            } else if (currentModalType === 'service') {
+                data = {
+                    name: document.getElementById('m-name').value,
+                    category: document.getElementById('m-category').value,
+                    price: parseInt(document.getElementById('m-price').value) || 0
+                };
+            } else if (currentModalType === 'employee') {
+                data = {
+                    name: document.getElementById('m-name').value,
+                    role: document.getElementById('m-role').value,
+                    phone: document.getElementById('m-phone').value,
+                    tab: document.getElementById('m-tab').value,
+                    status: document.getElementById('m-status').value
+                };
+            } else if (currentModalType === 'object') {
+                data = {
+                    name: document.getElementById('m-name').value,
+                    address: document.getElementById('m-address').value,
+                    client: document.getElementById('m-client').value,
+                    type: document.getElementById('m-type').value,
+                    area: parseInt(document.getElementById('m-area').value) || 0,
+                    status: document.getElementById('m-status').value
+                };
+            } else if (currentModalType === 'payment') {
+                data = {
+                    date: document.getElementById('m-date').value,
+                    client: document.getElementById('m-client').value,
+                    contract: document.getElementById('m-contract').value,
+                    amount: parseInt(document.getElementById('m-amount').value) || 0,
+                    method: document.getElementById('m-method').value,
+                    status: document.getElementById('m-status').value
+                };
+            }
+
+            if (currentEditId) {
+                // Update
+                const index = arr.findIndex(x => x.id === currentEditId);
+                if (index !== -1) {
+                    arr[index] = { ...arr[index], ...data };
+                }
+            } else {
+                // Create
+                data.id = arr.length > 0 ? Math.max(...arr.map(x => x.id)) + 1 : 1;
+                arr.push(data);
+            }
+
+            closeModal();
+            renderAll();
+        }
+
+        function deleteItem(type, id) {
+            if (confirm('Вы уверены, что хотите удалить эту запись?')) {
+                const arr = eval(type);
+                const newArr = arr.filter(item => item.id !== id);
+                // Reassign global
+                window[type] = newArr; // This works because we eval'd the variable name, but assignment to global scope needs care.
+                // Actually better to just splice or filter back to global variable directly.
+                
+                // Let's fix the reassignment properly
+                if (type === 'clients') clients = newArr;
+                else if (type === 'contracts') contracts = newArr;
+                else if (type === 'services') services = newArr;
+                else if (type === 'employees') employees = newArr;
+                else if (type === 'objects') objects = newArr;
+                else if (type === 'payments') payments = newArr;
+
+                renderAll();
+            }
+        }
+
+        /* ==========================================
+           7. УТИЛИТЫ
+           ========================================== */
+        function sortTable(type, key = 'id') {
+            const arr = eval(type);
+            arr.sort((a, b) => {
+                let valA = a[key];
+                let valB = b[key];
+                if (typeof valA === 'string') valA = valA.toLowerCase();
+                if (typeof valB === 'string') valB = valB.toLowerCase();
+                
+                if (valA < valB) return -1;
+                if (valA > valB) return 1;
+                return 0;
+            });
+            renderTable(type, getRowFn(type));
+        }
+
+        function getRowFn(type) {
+            if (type === 'clients') return renderClientRow;
+            if (type === 'contracts') return renderContractRow;
+            if (type === 'services') return renderServiceRow;
+            if (type === 'employees') return renderEmployeeRow;
+            if (type === 'objects') return renderObjectRow;
+            if (type === 'payments') return renderPaymentRow;
+            return () => '';
+        }
+
+        function generateReport() {
+            const from = document.getElementById('report-from').value;
+            const to = document.getElementById('report-to').value;
+            const type = document.getElementById('report-type').value;
+            const resultDiv = document.getElementById('report-result');
+
+            if (!from || !to) {
+                alert('Пожалуйста, укажите период');
+                return;
+            }
+
+            let html = `<h3 class="report-title">📊 ${type === 'finance' ? 'Финансовый отчёт' : type === 'clients' ? 'Отчёт по клиентам' : type === 'services' ? 'Отчёт по услугам' : 'Отчёт по сотрудникам'}</h3>`;
+            html += `<p class="report-period">Период: ${from} — ${to}</p>`;
+            html += `<hr style="border: none; border-top: 1px solid var(--border-color); margin-bottom: 1.5rem;">`;
+
+            if (type === 'finance') {
+                const periodPayments = payments.filter(p => p.date >= from && p.date <= to);
+                const total = periodPayments.reduce((sum, p) => sum + p.amount, 0);
+                html += `<div class="stats-grid">
+                    <div class="stat-card blue">
+                        <div class="stat-value">${periodPayments.length}</div>
+                        <div class="stat-label">Всего платежей</div>
+                    </div>
+                    <div class="stat-card green">
+                        <div class="stat-value">${total.toLocaleString()} ₽</div>
+                        <div class="stat-label">Общая сумма</div>
+                    </div>
+                </div>`;
+            }
+
+            resultDiv.innerHTML = html;
+            resultDiv.classList.remove('hidden');
+        }
+
+    </script>
+</body>
+</html>
