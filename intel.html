@@ -1,0 +1,2800 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ООО «СИМУРАН» | Информационная система «Учёт клиентов охранных услуг»</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --bg-primary: #1a1a2e;
+            --bg-secondary: #16213e;
+            --bg-card: #1f2937;
+            --text-primary: #e5e7eb;
+            --text-secondary: #9ca3af;
+            --border-color: #374151;
+            --accent: #667eea;
+            --accent-hover: #764ba2;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #3b82f6;
+            --shadow: rgba(0,0,0,0.3);
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #f3f4f6;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --text-primary: #111827;
+            --text-secondary: #6b7280;
+            --border-color: #e5e7eb;
+            --shadow: rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* PRINT STYLES */
+        @media print {
+            .no-print { display: none !important; }
+            .sidebar { display: none !important; }
+            .top-bar { position: static !important; }
+            .content-area { padding: 0 !important; }
+            body { background: white !important; color: black !important; }
+            .table-card { box-shadow: none !important; border: 1px solid #ddd !important; }
+            .modal-overlay { display: none !important; }
+            .alert-container { display: none !important; }
+            .theme-toggle { display: none !important; }
+            .user-profile { display: none !important; }
+            .btn-add, .btn-action, .btn-edit, .btn-delete { display: none !important; }
+        }
+
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .login-box {
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            box-shadow: 0 20px 60px var(--shadow);
+            padding: 40px;
+            width: 100%;
+            max-width: 450px;
+        }
+
+        .login-header { text-align: center; margin-bottom: 30px; }
+        .login-header .logo-icon { font-size: 60px; margin-bottom: 15px; display: block; }
+        .login-header h1 { font-size: 24px; margin-bottom: 8px; }
+        .login-header p { color: var(--text-secondary); font-size: 14px; }
+
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 500; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { 
+            outline: none; 
+            border-color: var(--accent); 
+        }
+
+        .captcha-box {
+            background: var(--bg-card);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .captcha-text {
+            font-size: 24px;
+            font-weight: bold;
+            letter-spacing: 5px;
+        }
+
+        .captcha-input {
+            width: 80px !important;
+            text-align: center;
+            font-size: 20px !important;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .btn-login:hover { transform: translateY(-2px); }
+
+        .demo-info {
+            margin-top: 15px;
+            padding: 12px;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 8px;
+            text-align: center;
+            font-size: 13px;
+        }
+        .demo-info code {
+            background: var(--bg-card);
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin: 0 5px;
+        }
+
+        .dashboard { display: none; }
+        
+        .top-bar {
+            background: var(--bg-secondary);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .top-bar-actions { display: flex; align-items: center; gap: 15px; }
+        
+        .theme-toggle {
+            cursor: pointer;
+            font-size: 22px;
+            background: var(--bg-card);
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.3s;
+        }
+        .theme-toggle:hover { transform: rotate(180deg); }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 15px;
+            background: var(--bg-card);
+            border-radius: 50px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .user-profile:hover { transform: translateY(-2px); }
+        
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--accent);
+        }
+        .user-info { display: flex; flex-direction: column; }
+        .user-name { font-weight: 600; font-size: 14px; }
+        .user-position { font-size: 12px; color: var(--text-secondary); }
+
+        .main-wrapper { display: flex; min-height: calc(100vh - 70px); }
+
+        .sidebar {
+            width: 280px;
+            background: var(--bg-secondary);
+            padding: 20px 0;
+            box-shadow: 2px 0 10px var(--shadow);
+        }
+
+        .nav-section { margin-bottom: 10px; }
+        .nav-section-title {
+            padding: 10px 25px;
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .nav-item {
+            padding: 12px 25px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            border-left: 4px solid transparent;
+            transition: 0.3s;
+        }
+        .nav-item:hover { background: var(--bg-card); border-left-color: var(--accent); }
+        .nav-item.active {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+            color: white;
+            border-left-color: var(--accent);
+        }
+
+        .content-area { flex: 1; padding: 30px; overflow-y: auto; }
+        
+        .page-header { margin-bottom: 30px; }
+        .page-title { font-size: 32px; margin-bottom: 8px; }
+        .page-subtitle { color: var(--text-secondary); font-size: 15px; }
+
+        .section { display: none; }
+        .section.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px var(--shadow);
+        }
+
+        .stat-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; }
+        .stat-title { color: var(--text-secondary); font-size: 14px; }
+        .stat-icon { font-size: 32px; }
+        .stat-value { font-size: 32px; font-weight: bold; margin-bottom: 10px; }
+        
+        .stat-change {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .stat-change.up { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+        .stat-change.down { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .chart-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 15px var(--shadow);
+        }
+
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .info-box {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px var(--shadow);
+        }
+
+        .info-box h3 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .info-text {
+            color: var(--text-secondary);
+            line-height: 1.8;
+            margin-bottom: 15px;
+        }
+
+        .info-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .info-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .info-list li:last-child { border-bottom: none; }
+
+        .info-list .icon {
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .info-list .content {
+            flex: 1;
+        }
+
+        .info-list .title {
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .info-list .desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .alert-item {
+            padding: 15px;
+            border-left: 4px solid;
+            margin-bottom: 10px;
+            background: var(--bg-secondary);
+            border-radius: 0 8px 8px 0;
+        }
+        .alert-item.warning { border-left-color: var(--warning); }
+        .alert-item.error { border-left-color: var(--danger); }
+        .alert-item.success { border-left-color: var(--success); }
+        .alert-item.info { border-left-color: var(--info); }
+
+        .tables-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(600px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .table-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 15px var(--shadow);
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--border-color);
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .table-title {
+            font-size: 18px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .table-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-add, .btn-print, .btn-export {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: transform 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-print { background: var(--info); }
+        .btn-export { background: var(--success); }
+        .btn-add:hover, .btn-print:hover, .btn-export:hover { transform: translateY(-2px); }
+
+        .search-box {
+            padding: 8px 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            min-width: 250px;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            overflow-x: auto;
+            display: block;
+        }
+
+        .data-table th {
+            background: var(--bg-secondary);
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 12px;
+            text-transform: uppercase;
+            position: sticky;
+            top: 0;
+        }
+
+        .data-table td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 14px;
+        }
+
+        .data-table tr:hover { background: var(--bg-secondary); }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-block;
+        }
+        .status-active { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+        .status-pending { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+        .status-inactive { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+
+        .btn-action {
+            padding: 6px 10px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-right: 5px;
+            transition: 0.2s;
+        }
+        .btn-edit { background: rgba(102, 126, 234, 0.2); color: var(--accent); }
+        .btn-delete { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+        .btn-view { background: rgba(59, 130, 246, 0.2); color: var(--info); }
+        .btn-action:hover { transform: scale(1.1); }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .modal-overlay.active { display: flex; }
+        
+        .modal {
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 700px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 25px 80px rgba(0,0,0,0.5);
+        }
+        
+        .modal-header {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+            padding: 25px;
+            color: white;
+            position: relative;
+        }
+        
+        .close-modal {
+            position: absolute;
+            top: 20px; right: 20px;
+            width: 35px;
+            height: 35px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .modal-body { padding: 30px; }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        .btn-primary {
+            flex: 1;
+            padding: 12px;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .btn-secondary {
+            flex: 1;
+            padding: 12px;
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .hidden { display: none !important; }
+
+        .alert-container {
+            position: fixed;
+            top: 90px;
+            right: 30px;
+            z-index: 1001;
+        }
+
+        .alert {
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            animation: slideIn 0.3s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        @keyframes slideIn {
+            from { transform: translateX(400px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .alert.success { background: var(--success); color: white; }
+        .alert.error { background: var(--danger); color: white; }
+        .alert.info { background: var(--info); color: white; }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .metric-item {
+            background: var(--bg-secondary);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .metric-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .pagination button {
+            padding: 8px 15px;
+            background: var(--bg-card);
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            cursor: pointer;
+            color: var(--text-primary);
+        }
+
+        .pagination button:hover {
+            background: var(--accent);
+            color: white;
+        }
+
+        .pagination button.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar { width: 100%; position: fixed; bottom: 0; left: 0; z-index: 99; }
+            .nav-item { padding: 10px 15px; font-size: 12px; }
+            .charts-grid, .tables-container { grid-template-columns: 1fr; }
+            .form-row { grid-template-columns: 1fr; }
+            .table-header { flex-direction: column; align-items: stretch; }
+            .search-box { width: 100%; }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-select {
+            padding: 8px 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-container" id="loginScreen">
+        <div class="login-box">
+            <div class="login-header">
+                <span class="logo-icon">🛡️</span>
+                <h1>ООО «СИМУРАН»</h1>
+                <p>Информационная система «Учёт клиентов охранных услуг»</p>
+            </div>
+            
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>Логин</label>
+                    <input type="text" id="username" placeholder="Введите логин" required>
+                </div>
+                <div class="form-group">
+                    <label>Пароль</label>
+                    <input type="password" id="password" placeholder="Введите пароль" required>
+                </div>
+                <div class="captcha-box">
+                    <span style="font-weight: 600;">CAPTCHA:</span>
+                    <span class="captcha-text" id="captchaText">6 + 1 = </span>
+                    <input type="text" class="captcha-input" id="captchaInput" placeholder="?" required>
+                    <button type="button" onclick="refreshCaptcha()" style="background:none; border:none; font-size:20px; cursor:pointer;">🔄</button>
+                </div>
+                <button type="submit" class="btn-login">Войти в систему</button>
+            </form>
+            <div class="demo-info">
+                Демо-доступ: <code>admin</code> / <code>admin</code>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard" id="dashboard">
+        <div class="top-bar">
+            <div class="logo">🛡️ ИС «Учёт клиентов»</div>
+            <div class="top-bar-actions">
+                <button class="theme-toggle" onclick="toggleTheme()" title="Сменить тему">🌙</button>
+                <div class="user-profile" onclick="openProfileModal()">
+                    <img src="https://i.pravatar.cc/150?img=11" class="user-avatar">
+                    <div class="user-info">
+                        <div class="user-name">Александр Волков</div>
+                        <div class="user-position">Директор</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-wrapper">
+            <aside class="sidebar no-print">
+                <div class="nav-section">
+                    <div class="nav-section-title">Главное</div>
+                    <div class="nav-item active" onclick="showSection('dashboard', this)">📊 Панель управления</div>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">База данных</div>
+                    <div class="nav-item" onclick="showSection('clients', this)">👥 Клиенты</div>
+                    <div class="nav-item" onclick="showSection('contracts', this)">📄 Договоры</div>
+                    <div class="nav-item" onclick="showSection('services', this)">📚 Справочники</div>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Операции</div>
+                    <div class="nav-item" onclick="showSection('services-list', this)">🛡️ Услуги</div>
+                    <div class="nav-item" onclick="showSection('employees', this)">🧑‍💼 Сотрудники</div>
+                    <div class="nav-item" onclick="showSection('objects', this)">🏢 Объекты</div>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Аналитика</div>
+                    <div class="nav-item" onclick="showSection('analytics', this); initCharts();">📈 Аналитика</div>
+                    <div class="nav-item" onclick="showSection('payments', this)">💰 Платежи</div>
+                    <div class="nav-item" onclick="showSection('reports', this)">📊 Отчёты</div>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Система</div>
+                    <div class="nav-item" onclick="showSection('security', this)">🔒 Безопасность</div>
+                    <div class="nav-item" onclick="logout()">🚪 Выйти</div>
+                </div>
+            </aside>
+
+            <main class="content-area">
+                <!-- DASHBOARD -->
+                <section id="dashboard-section" class="section active">
+                    <div class="page-header">
+                        <h1 class="page-title">Панель управления</h1>
+                        <p class="page-subtitle">Информационная система «Учёт клиентов охранных услуг» для ООО «СИМУРАН»</p>
+                    </div>
+
+                    <div class="info-box">
+                        <h3>📋 Общая информация о системе</h3>
+                        <p class="info-text">
+                            Добро пожаловать в информационную систему учёта клиентов охранных услуг! 
+                            Данная система предназначена для автоматизации процессов управления клиентской базой, 
+                            учёта договоров, контроля платежей и анализа деятельности охранной организации.
+                        </p>
+                        <div class="metrics-grid">
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--success);" id="dashClients">0</div>
+                                <div class="metric-label">Активных клиентов</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--info);" id="dashContracts">0</div>
+                                <div class="metric-label">Действующих договоров</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--warning);" id="dashObjects">0</div>
+                                <div class="metric-label">Объектов под охраной</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--accent);" id="dashEmployees">0</div>
+                                <div class="metric-label">Сотрудников в штате</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-header">
+                                <div><div class="stat-title">Всего клиентов</div><div class="stat-value" id="statClients">0</div></div>
+                                <div class="stat-icon">👥</div>
+                            </div>
+                            <span class="stat-change up">▲ 12% к прошлому месяцу</span>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-header">
+                                <div><div class="stat-title">Договоров</div><div class="stat-value" id="statContracts">0</div></div>
+                                <div class="stat-icon">📄</div>
+                            </div>
+                            <span class="stat-change up">▲ 5% к прошлому месяцу</span>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-header">
+                                <div><div class="stat-title">Выручка</div><div class="stat-value" id="statRevenue">0 ₽</div></div>
+                                <div class="stat-icon">💰</div>
+                            </div>
+                            <span class="stat-change up">▲ 8% к прошлому месяцу</span>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-header">
+                                <div><div class="stat-title">Объектов</div><div class="stat-value" id="statObjects">0</div></div>
+                                <div class="stat-icon">🏢</div>
+                            </div>
+                            <span class="stat-change down">▼ 2% к прошлому месяцу</span>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-header">
+                                <div><div class="stat-title">Сотрудников</div><div class="stat-value" id="statEmployees">0</div></div>
+                                <div class="stat-icon">🧑‍💼</div>
+                            </div>
+                            <span class="stat-change up">▲ 3% к прошлому месяцу</span>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-header">
+                                <div><div class="stat-title">Услуг</div><div class="stat-value" id="statServices">0</div></div>
+                                <div class="stat-icon">🛡️</div>
+                            </div>
+                            <span class="stat-change up">▲ 15% к прошлому месяцу</span>
+                        </div>
+                    </div>
+
+                    <div class="info-box">
+                        <h3>🔔 Системные уведомления</h3>
+                        <div class="alert-item warning">
+                            <div class="title">⚠️ Истекает срок действия договора</div>
+                            <div class="desc">ООО "ТехноСтрой" - договор ДС-2025-001 истекает через 5 дней. Необходимо продлить.</div>
+                        </div>
+                        <div class="alert-item error">
+                            <div class="title">❌ Просрочен платёж</div>
+                            <div class="desc">Иванов И.И. - задолженность 12 000 ₽. Срок просрочки: 3 дня.</div>
+                        </div>
+                        <div class="alert-item success">
+                            <div class="title">✅ Новый клиент</div>
+                            <div class="desc">АО "Кировлес" успешно добавлен в базу данных. Договор на сумму 180 000 ₽/мес.</div>
+                        </div>
+                        <div class="alert-item info">
+                            <div class="title">ℹ️ Плановое обновление</div>
+                            <div class="desc">Запланировано обновление системы на 15 мая 2026 года в 02:00.</div>
+                        </div>
+                    </div>
+
+                    <div class="info-box">
+                        <h3>🕐 Последняя активность</h3>
+                        <ul class="info-list" id="activityList">
+                            <li>
+                                <span class="icon">💰</span>
+                                <div class="content">
+                                    <div class="title">Добавлен платёж от ООО "ТехноСтрой"</div>
+                                    <div class="desc">Сумма: 45 000 ₽. Договор: ДС-2025-001. Способ: безналичный расчёт.</div>
+                                </div>
+                                <span style="color: var(--text-secondary); font-size: 13px;">10 минут назад</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="info-box">
+                        <h3>📊 Быстрая статистика за сегодня</h3>
+                        <div class="metrics-grid">
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--success);">23</div>
+                                <div class="metric-label">Поступило платежей</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--info);">1 240 000 ₽</div>
+                                <div class="metric-label">Общая сумма</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--accent);">5</div>
+                                <div class="metric-label">Новых клиентов</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--warning);">2</div>
+                                <div class="metric-label">Просроченных платежей</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--success);">8</div>
+                                <div class="metric-label">Заключено договоров</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--danger);">1</div>
+                                <div class="metric-label">Расторгнуто договоров</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- CLIENTS -->
+                <section id="clients-section" class="section">
+                    <div class="page-header">
+                        <h1 class="page-title">👥 Клиенты</h1>
+                        <p class="page-subtitle">Управление клиентской базой</p>
+                    </div>
+                    <div class="table-card">
+                        <div class="table-header">
+                            <div class="table-title">Список клиентов</div>
+                            <div class="table-actions">
+                                <input type="text" class="search-box" id="clientSearch" placeholder="🔍 Поиск клиентов..." onkeyup="searchTable('clientsTable', 'clientSearch')">
+                                <button class="btn-add" onclick="openModal('client')">➕ Добавить</button>
+                                <button class="btn-print" onclick="printTable('clientsTable', 'Клиенты')">🖨️ Печать</button>
+                                <button class="btn-export" onclick="exportToExcel('clientsTable', 'Клиенты')">📊 Excel</button>
+                            </div>
+                        </div>
+                        <div style="overflow-x: auto;">
+                            <table class="data-table" id="clientsTable">
+                                <thead>
+                                    <tr>
+                                        <th>№</th>
+                                        <th>ФИО / Организация</th>
+                                        <th>Тип</th>
+                                        <th>Город</th>
+                                        <th>Телефон</th>
+                                        <th>Email</th>
+                                        <th>Статус</th>
+                                        <th class="no-print">Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="clientsTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="pagination" id="clientsPagination"></div>
+                    </div>
+                </section>
+
+                <!-- CONTRACTS -->
+                <section id="contracts-section" class="section">
+                    <div class="page-header">
+                        <h1 class="page-title">📄 Договоры</h1>
+                        <p class="page-subtitle">Управление договорами</p>
+                    </div>
+                    <div class="table-card">
+                        <div class="table-header">
+                            <div class="table-title">Список договоров</div>
+                            <div class="table-actions">
+                                <input type="text" class="search-box" id="contractSearch" placeholder="🔍 Поиск договоров..." onkeyup="searchTable('contractsTable', 'contractSearch')">
+                                <button class="btn-add" onclick="openModal('contract')">➕ Новый</button>
+                                <button class="btn-print" onclick="printTable('contractsTable', 'Договоры')">🖨️ Печать</button>
+                                <button class="btn-export" onclick="exportToExcel('contractsTable', 'Договоры')">📊 Excel</button>
+                            </div>
+                        </div>
+                        <div style="overflow-x: auto;">
+                            <table class="data-table" id="contractsTable">
+                                <thead>
+                                    <tr>
+                                        <th>№</th>
+                                        <th>Номер</th>
+                                        <th>Клиент</th>
+                                        <th>Услуга</th>
+                                        <th>Сумма</th>
+                                        <th>Дата начала</th>
+                                        <th>Дата окончания</th>
+                                        <th>Статус</th>
+                                        <th class="no-print">Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="contractsTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="pagination" id="contractsPagination"></div>
+                    </div>
+                </section>
+
+                <!-- SERVICES -->
+                <section id="services-section" class="section">
+                    <div class="page-header">
+                        <h1 class="page-title">📚 Справочники</h1>
+                        <p class="page-subtitle">Справочник услуг</p>
+                    </div>
+                    <div class="table-card">
+                        <div class="table-header">
+                            <div class="table-title">Услуги</div>
+                            <div class="table-actions">
+                                <input type="text" class="search-box" id="serviceSearch" placeholder="🔍 Поиск услуг..." onkeyup="searchTable('servicesTable', 'serviceSearch')">
+                                <button class="btn-add" onclick="openModal('service')">➕ Добавить</button>
+                                <button class="btn-print" onclick="printTable('servicesTable', 'Услуги')">🖨️ Печать</button>
+                            </div>
+                        </div>
+                        <div style="overflow-x: auto;">
+                            <table class="data-table" id="servicesTable">
+                                <thead>
+                                    <tr>
+                                        <th>№</th>
+                                        <th>Название</th>
+                                        <th>Категория</th>
+                                        <th>Цена (₽/мес)</th>
+                                        <th>Договоров</th>
+                                        <th>Описание</th>
+                                        <th class="no-print">Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="servicesTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SERVICES LIST -->
+                <section id="services-list-section" class="section">
+                    <div class="page-header">
+                        <h1 class="page-title">🛡️ Услуги</h1>
+                        <p class="page-subtitle">Предоставляемые услуги</p>
+                    </div>
+                    <div class="table-card">
+                        <div class="table-header">
+                            <div class="table-title">Список услуг</div>
+                            <div class="table-actions">
+                                <button class="btn-add" onclick="openModal('service')">➕ Добавить</button>
+                                <button class="btn-print" onclick="printTable('servicesListTable', 'Услуги')">🖨️ Печать</button>
+                            </div>
+                        </div>
+                        <div style="overflow-x: auto;">
+                            <table class="data-table" id="servicesListTable">
+                                <thead>
+                                    <tr>
+                                        <th>№</th>
+                                        <th>Название</th>
+                                        <th>Категория</th>
+                                        <th>Цена (₽/мес)</th>
+                                        <th class="no-print">Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="servicesListTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- EMPLOYEES -->
+                <section id="employees-section" class="section">
+                    <div class="page-header">
+                        <h1 class="page-title">🧑‍💼 Сотрудники</h1>
+                        <p class="page-subtitle">Управление персоналом</p>
+                    </div>
+                    <div class="table-card">
+                        <div class="table-header">
+                            <div class="table-title">Список сотрудников</div>
+                            <div class="table-actions">
+                                <input type="text" class="search-box" id="employeeSearch" placeholder="🔍 Поиск сотрудников..." onkeyup="searchTable('employeesTable', 'employeeSearch')">
+                                <button class="btn-add" onclick="openModal('employee')">➕ Добавить</button>
+                                <button class="btn-print" onclick="printTable('employeesTable', 'Сотрудники')">🖨️ Печать</button>
+                                <button class="btn-export" onclick="exportToExcel('employeesTable', 'Сотрудники')">📊 Excel</button>
+                            </div>
+                        </div>
+                        <div style="overflow-x: auto;">
+                            <table class="data-table" id="employeesTable">
+                                <thead>
+                                    <tr>
+                                        <th>№</th>
+                                        <th>ФИО</th>
+                                        <th>Должность</th>
+                                        <th>Телефон</th>
+                                        <th>Email</th>
+                                        <th>Табельный №</th>
+                                        <th>Дата приёма</th>
+                                        <th>Статус</th>
+                                        <th class="no-print">Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="employeesTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="pagination" id="employeesPagination"></div>
+                    </div>
+                </section>
+
+                <!-- OBJECTS -->
+                <section id="objects-section" class="section">
+                    <div class="page-header">
+                        <h1 class="page-title">🏢 Объекты</h1>
+                        <p class="page-subtitle">Охраняемые объекты</p>
+                    </div>
+                    <div class="table-card">
+                        <div class="table-header">
+                            <div class="table-title">Список объектов</div>
+                            <div class="table-actions">
+                                <input type="text" class="search-box" id="objectSearch" placeholder="🔍 Поиск объектов..." onkeyup="searchTable('objectsTable', 'objectSearch')">
+                                <button class="btn-add" onclick="openModal('object')">➕ Добавить</button>
+                                <button class="btn-print" onclick="printTable('objectsTable', 'Объекты')">🖨️ Печать</button>
+                            </div>
+                        </div>
+                        <div style="overflow-x: auto;">
+                            <table class="data-table" id="objectsTable">
+                                <thead>
+                                    <tr>
+                                        <th>№</th>
+                                        <th>Название</th>
+                                        <th>Адрес</th>
+                                        <th>Клиент</th>
+                                        <th>Тип охраны</th>
+                                        <th>Площадь</th>
+                                        <th>Статус</th>
+                                        <th class="no-print">Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="objectsTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="pagination" id="objectsPagination"></div>
+                    </div>
+                </section>
+
+                <!-- PAYMENTS -->
+                <section id="payments-section" class="section">
+                    <div class="page-header">
+                        <h1 class="page-title">💰 Платежи</h1>
+                        <p class="page-subtitle">Учёт платежей</p>
+                    </div>
+                    <div class="table-card">
+                        <div class="table-header">
+                            <div class="table-title">История платежей</div>
+                            <div class="table-actions">
+                                <input type="text" class="search-box" id="paymentSearch" placeholder="🔍 Поиск платежей..." onkeyup="searchTable('paymentsTable', 'paymentSearch')">
+                                <button class="btn-add" onclick="openModal('payment')">➕ Новый</button>
+                                <button class="btn-print" onclick="printTable('paymentsTable', 'Платежи')">🖨️ Печать</button>
+                                <button class="btn-export" onclick="exportToExcel('paymentsTable', 'Платежи')">📊 Excel</button>
+                            </div>
+                        </div>
+                        <div style="overflow-x: auto;">
+                            <table class="data-table" id="paymentsTable">
+                                <thead>
+                                    <tr>
+                                        <th>№</th>
+                                        <th>Дата</th>
+                                        <th>Клиент</th>
+                                        <th>Договор</th>
+                                        <th>Сумма</th>
+                                        <th>Способ</th>
+                                        <th>Статус</th>
+                                        <th class="no-print">Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="paymentsTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="pagination" id="paymentsPagination"></div>
+                    </div>
+                </section>
+
+                <!-- ANALYTICS -->
+                <section id="analytics-section" class="section">
+                    <div class="page-header">
+                        <h1 class="page-title">📈 Аналитика</h1>
+                        <p class="page-subtitle">Расширенная аналитика и прогнозирование деятельности компании</p>
+                    </div>
+
+                    <div class="info-box">
+                        <h3>📊 Аналитический обзор</h3>
+                        <p class="info-text">
+                            Данный раздел предоставляет комплексный анализ деятельности охранной организации ООО «СИМУРАН». 
+                            Здесь представлены ключевые показатели эффективности, динамика развития, распределение услуг 
+                            и прогнозные значения на будущие периоды.
+                        </p>
+                        <p class="info-text">
+                            <strong>Основные выводы за текущий период:</strong><br>
+                            • Общая выручка компании составила 8 450 000 ₽, что на 8% выше показателей прошлого месяца<br>
+                            • Количество активных клиентов увеличилось на 12% (156 клиентов)<br>
+                            • Наиболее востребованная услуга: квартирная охрана (67 договоров)<br>
+                            • Средняя сумма договора: 34 774 ₽ в месяц<br>
+                            • Процент просроченных платежей: 2.3% (улучшение на 0.5%)
+                        </p>
+                    </div>
+
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <div class="chart-title">📈 Динамика выручки за 6 месяцев</div>
+                            <div class="chart-container"><canvas id="revenueChart"></canvas></div>
+                            <p class="info-text" style="margin-top: 15px; font-size: 13px;">
+                                <strong>Анализ:</strong> Наблюдается устойчивый рост выручки с апреля месяца. 
+                                Пик активности пришёлся на май (8 100 тыс. ₽). Прогноз на июнь - 8 450 тыс. ₽.
+                            </p>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-title">📊 Распределение услуг</div>
+                            <div class="chart-container"><canvas id="servicesChart"></canvas></div>
+                            <p class="info-text" style="margin-top: 15px; font-size: 13px;">
+                                <strong>Анализ:</strong> Квартирная охрана занимает 34% портфеля услуг, 
+                                пультовая охрана - 23%, офисная - 15%. Рекомендуется развивать направление 
+                                физической охраны (сейчас 17%).
+                            </p>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-title">📉 Активность по дням недели</div>
+                            <div class="chart-container"><canvas id="activityChart"></canvas></div>
+                            <p class="info-text" style="margin-top: 15px; font-size: 13px;">
+                                <strong>Анализ:</strong> Пик активности клиентов приходится на четверг и пятницу. 
+                                В выходные дни активность снижается на 60%. Оптимальное время для проведения 
+                                маркетинговых акций - вторник-среда.
+                            </p>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-title">🎯 Прогноз выручки</div>
+                            <div class="chart-container"><canvas id="forecastChart"></canvas></div>
+                            <p class="info-text" style="margin-top: 15px; font-size: 13px;">
+                                <strong>Прогноз:</strong> Ожидается рост выручки до 10 000 тыс. ₽ к декабрю 2026 года. 
+                                Среднемесячный темп роста: 3.2%. При сохранении текущей динамики годовой план 
+                                будет выполнен на 105%.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="info-box">
+                        <h3>📈 Ключевые показатели эффективности (KPI)</h3>
+                        <div class="metrics-grid">
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--success);">94%</div>
+                                <div class="metric-label">Уровень удержания клиентов</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--info);">87%</div>
+                                <div class="metric-label">Своевременность платежей</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--accent);">4.8/5</div>
+                                <div class="metric-label">Удовлетворённость клиентов</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--warning);">23%</div>
+                                <div class="metric-label">Рост клиентской базы</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--success);">15.2%</div>
+                                <div class="metric-label">Рентабельность</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--info);">3.2 мес</div>
+                                <div class="metric-label">Средний срок договора</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="info-box">
+                        <h3>📋 Рекомендации по развитию</h3>
+                        <ul class="info-list">
+                            <li>
+                                <span class="icon">💡</span>
+                                <div class="content">
+                                    <div class="title">Расширение спектра услуг</div>
+                                    <div class="desc">Рекомендуется внедрить услугу "Умный дом" с интеграцией систем безопасности. Потенциальный рынок: 200+ клиентов.</div>
+                                </div>
+                            </li>
+                            <li>
+                                <span class="icon">📱</span>
+                                <div class="content">
+                                    <div class="title">Мобильное приложение</div>
+                                    <div class="desc">Разработка мобильного приложения для клиентов увеличит лояльность на 25% и снизит нагрузку на колл-центр.</div>
+                                </div>
+                            </li>
+                            <li>
+                                <span class="icon">🎯</span>
+                                <div class="content">
+                                    <div class="title">Маркетинговая кампания</div>
+                                    <div class="desc">Запуск таргетированной рекламы в Кирово-Чепецке и Слободском может привлечь 30-40 новых клиентов.</div>
+                                </div>
+                            </li>
+                            <li>
+                                <span class="icon">👥</span>
+                                <div class="content">
+                                    <div class="title">Программа лояльности</div>
+                                    <div class="desc">Внедрение системы скидок для долгосрочных клиентов (от 1 года) повысит удержание на 15%.</div>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- REPORTS -->
+                <section id="reports-section" class="section">
+                    <div class="page-header">
+                        <h1 class="page-title">📊 Отчёты</h1>
+                        <p class="page-subtitle">Формирование отчётности</p>
+                    </div>
+                    <div class="table-card">
+                        <div class="form-row">
+                            <div class="form-group"><label>Период с:</label><input type="date" id="reportDateFrom"></div>
+                            <div class="form-group"><label>Период по:</label><input type="date" id="reportDateTo"></div>
+                        </div>
+                        <div class="form-group">
+                            <label>Тип отчёта:</label>
+                            <select id="reportType">
+                                <option>Финансовый отчёт</option>
+                                <option>Отчёт по клиентам</option>
+                                <option>Отчёт по услугам</option>
+                                <option>Отчёт по сотрудникам</option>
+                            </select>
+                        </div>
+                        <div class="modal-actions">
+                            <button class="btn-primary" onclick="generateReport()">📊 Сформировать</button>
+                            <button class="btn-secondary" onclick="printReport()">🖨️ Печать</button>
+                            <button class="btn-secondary" onclick="exportReport()">📥 Excel</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECURITY -->
+                <section id="security-section" class="section">
+                    <div class="page-header">
+                        <h1 class="page-title">🔒 Безопасность</h1>
+                        <p class="page-subtitle">Система безопасности и мониторинг</p>
+                    </div>
+
+                    <div class="info-box">
+                        <h3>🛡️ Общая информация о безопасности</h3>
+                        <p class="info-text">
+                            Система безопасности ООО «СИМУРАН» обеспечивает защиту конфиденциальных данных клиентов, 
+                            финансовой информации и персональных данных сотрудников. Implemented многоуровневая 
+                            система защиты с использованием современных методов шифрования и аутентификации.
+                        </p>
+                        <div class="metrics-grid">
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--success);">98%</div>
+                                <div class="metric-label">Уровень защиты</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--info);">247</div>
+                                <div class="metric-label">Входов в систему</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--warning);">12</div>
+                                <div class="metric-label">Предупреждений</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--danger);">2</div>
+                                <div class="metric-label">Инцидентов</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="info-box">
+                        <h3>⚠️ Системные уведомления безопасности</h3>
+                        <div class="alert-item warning">
+                            <div class="title">⚠️ Истекает срок действия сертификата</div>
+                            <div class="desc">SSL-сертификат истекает через 15 дней. Необходимо продлить до 21 мая 2026 года.</div>
+                        </div>
+                        <div class="alert-item error">
+                            <div class="title">❌ Подозрительная активность</div>
+                            <div class="desc">Зафиксировано 3 неудачных попытки входа с IP 192.168.1.105. Аккаунт временно заблокирован.</div>
+                        </div>
+                        <div class="alert-item success">
+                            <div class="title">✅ Резервное копирование выполнено</div>
+                            <div class="desc">Последняя резервная копия создана: 06.05.2026 в 03:00. Размер: 2.4 GB.</div>
+                        </div>
+                        <div class="alert-item info">
+                            <div class="title">ℹ️ Обновление системы безопасности</div>
+                            <div class="desc">Установлены последние обновления безопасности от 05.05.2026. Перезагрузка не требуется.</div>
+                        </div>
+                    </div>
+
+                    <div class="info-box">
+                        <h3>📋 Журнал аудита безопасности</h3>
+                        <ul class="info-list" id="auditLog">
+                            <li>
+                                <span class="icon">🔐</span>
+                                <div class="content">
+                                    <div class="title">Успешный вход в систему</div>
+                                    <div class="desc">Пользователь: Александр Волков (admin). IP: 192.168.1.100. Время: 06.05.2026 14:32</div>
+                                </div>
+                                <span style="color: var(--success); font-size: 13px;">✓ Успешно</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="info-box">
+                        <h3>🔐 Рекомендации по безопасности</h3>
+                        <ul class="info-list">
+                            <li>
+                                <span class="icon">💡</span>
+                                <div class="content">
+                                    <div class="title">Двухфакторная аутентификация</div>
+                                    <div class="desc">Рекомендуется включить 2FA для всех пользователей с правами администратора. Это повысит безопасность на 85%.</div>
+                                </div>
+                            </li>
+                            <li>
+                                <span class="icon">🔄</span>
+                                <div class="content">
+                                    <div class="title">Регулярная смена паролей</div>
+                                    <div class="desc">Настройте автоматическое напоминание о смене паролей каждые 90 дней для всех сотрудников.</div>
+                                </div>
+                            </li>
+                            <li>
+                                <span class="icon">👁️</span>
+                                <div class="content">
+                                    <div class="title">Мониторинг активности</div>
+                                    <div class="desc">Включите уведомления о подозрительной активности: множественные неудачные входы, доступ с новых IP.</div>
+                                </div>
+                            </li>
+                            <li>
+                                <span class="icon">💾</span>
+                                <div class="content">
+                                    <div class="title">Резервное копирование</div>
+                                    <div class="desc">Настройте автоматическое резервное копирование каждые 6 часов с хранением в облаке.</div>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="info-box">
+                        <h3>📊 Статистика безопасности за месяц</h3>
+                        <div class="metrics-grid">
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--success);">1 247</div>
+                                <div class="metric-label">Успешных входов</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--danger);">23</div>
+                                <div class="metric-label">Неудачных попыток</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--info);">156</div>
+                                <div class="metric-label">Изменений данных</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--warning);">8</div>
+                                <div class="metric-label">Блокировок IP</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--accent);">31</div>
+                                <div class="metric-label">Резервных копий</div>
+                            </div>
+                            <div class="metric-item">
+                                <div class="metric-value" style="color: var(--success);">0</div>
+                                <div class="metric-label">Утечек данных</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- MODALS -->
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <div class="modal-header">
+                <button class="close-modal" onclick="closeModal()">✕</button>
+                <h2 id="modalTitle">Заголовок</h2>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="profileModal">
+        <div class="modal">
+            <div class="modal-header">
+                <button class="close-modal" onclick="closeProfileModal()">✕</button>
+                <img src="https://i.pravatar.cc/150?img=11" style="width:80px;height:80px;border-radius:50%;border:3px solid white;margin-bottom:10px;">
+                <h2>Александр Волков</h2>
+                <p>Директор</p>
+            </div>
+            <div class="modal-body">
+                <div class="form-group"><label>📞 Телефон</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">+7 (8332) 50-12-34</div></div>
+                <div class="form-group"><label>📱 Мобильный</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">+7 (912) 700-50-12</div></div>
+                <div class="form-group"><label>✉️ Email</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">volkov@simuran.ru</div></div>
+                <div class="form-group"><label>🏢 Город</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;font-weight:bold;color:var(--accent);">КИРОВ</div></div>
+                <div class="modal-actions">
+                    <button class="btn-secondary" onclick="closeProfileModal()">Закрыть</button>
+                    <button class="btn-primary">📞 Позвонить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="viewModal">
+        <div class="modal">
+            <div class="modal-header">
+                <button class="close-modal" onclick="closeViewModal()">✕</button>
+                <h2 id="viewModalTitle">Просмотр</h2>
+            </div>
+            <div class="modal-body" id="viewModalBody"></div>
+        </div>
+    </div>
+
+    <div class="alert-container" id="alertContainer"></div>
+
+    <script>
+        // DATA STORAGE
+        let clients = JSON.parse(localStorage.getItem('clients')) || [];
+        let contracts = JSON.parse(localStorage.getItem('contracts')) || [];
+        let services = JSON.parse(localStorage.getItem('services')) || [];
+        let employees = JSON.parse(localStorage.getItem('employees')) || [];
+        let objects = JSON.parse(localStorage.getItem('objects')) || [];
+        let payments = JSON.parse(localStorage.getItem('payments')) || [];
+        let auditLogs = JSON.parse(localStorage.getItem('auditLogs')) || [];
+
+        // PAGINATION
+        const itemsPerPage = 10;
+        let currentPage = {
+            clients: 1,
+            contracts: 1,
+            employees: 1,
+            objects: 1,
+            payments: 1
+        };
+
+        // GENERATE SAMPLE DATA IF EMPTY
+        function generateSampleData() {
+            if (clients.length === 0) {
+                const firstNames = ['Александр', 'Иван', 'Петр', 'Сергей', 'Андрей', 'Михаил', 'Дмитрий', 'Алексей', 'Владимир', 'Николай', 'Елена', 'Ольга', 'Татьяна', 'Светлана', 'Наталья'];
+                const lastNames = ['Иванов', 'Петров', 'Сидоров', 'Смирнов', 'Кузнецов', 'Волков', 'Попов', 'Лебедев', 'Козлов', 'Новиков'];
+                const companies = ['ООО "ТехноСтрой"', 'АО "Кировлес"', 'ООО "Вятка-Строй"', 'ИП Смирнов', 'ООО "Прогресс"', 'АО "Маяк"', 'ООО "СтройСервис"', 'ИП Волков'];
+                const cities = ['КИРОВ', 'КИРОВ', 'КИРОВ', 'Кирово-Чепецк', 'Вятские Поляны', 'Слободской'];
+                
+                for (let i = 1; i <= 45; i++) {
+                    const isCompany = Math.random() > 0.5;
+                    clients.push({
+                        id: i,
+                        name: isCompany ? companies[Math.floor(Math.random() * companies.length)] : `${lastNames[Math.floor(Math.random() * lastNames.length)]} ${firstNames[Math.floor(Math.random() * firstNames.length)].charAt(0)}.`,
+                        type: isCompany ? 'Юр. лицо' : (Math.random() > 0.5 ? 'Физ. лицо' : 'ИП'),
+                        city: cities[Math.floor(Math.random() * cities.length)],
+                        phone: `+7 (${900 + Math.floor(Math.random() * 100)}) ${100 + Math.floor(Math.random() * 900)}-${10 + Math.floor(Math.random() * 90)}-${10 + Math.floor(Math.random() * 90)}`,
+                        email: `client${i}@example.com`,
+                        status: Math.random() > 0.1 ? 'active' : 'pending',
+                        dateAdded: new Date().toISOString()
+                    });
+                }
+                saveData();
+            }
+
+            if (services.length === 0) {
+                services = [
+                    { id: 1, name: 'Офисная охрана', category: 'Стационарная', price: 45000, contracts: 23, description: 'Круглосуточная охрана офисных помещений' },
+                    { id: 2, name: 'Квартирная охрана', category: 'Пультовая', price: 12000, contracts: 67, description: 'Пультовая охрана квартир и домов' },
+                    { id: 3, name: 'Пультовая охрана', category: 'Пультовая', price: 35000, contracts: 45, description: 'Подключение к пульту централизованного наблюдения' },
+                    { id: 4, name: 'Физическая охрана', category: 'Физическая', price: 55000, contracts: 34, description: 'Охрана физическими лицами' },
+                    { id: 5, name: 'Сопровождение грузов', category: 'Мобильная', price: 25000, contracts: 18, description: 'Сопровождение ценных грузов' },
+                    { id: 6, name: 'Охрана мероприятий', category: 'Физическая', price: 15000, contracts: 12, description: 'Охрана массовых мероприятий' }
+                ];
+                saveData();
+            }
+
+            if (contracts.length === 0) {
+                for (let i = 1; i <= 48; i++) {
+                    const client = clients[Math.floor(Math.random() * clients.length)];
+                    const service = services[Math.floor(Math.random() * services.length)];
+                    const startDate = new Date();
+                    startDate.setDate(startDate.getDate() - Math.floor(Math.random() * 365));
+                    const endDate = new Date(startDate);
+                    endDate.setFullYear(endDate.getFullYear() + 1);
+                    
+                    contracts.push({
+                        id: i,
+                        number: `ДС-2025-${String(i).padStart(3, '0')}`,
+                        clientId: client.id,
+                        clientName: client.name,
+                        serviceId: service.id,
+                        serviceName: service.name,
+                        amount: service.price,
+                        startDate: startDate.toISOString().split('T')[0],
+                        endDate: endDate.toISOString().split('T')[0],
+                        status: Math.random() > 0.1 ? 'active' : 'pending'
+                    });
+                }
+                saveData();
+            }
+
+            if (employees.length === 0) {
+                const positions = ['Директор', 'Начальник охраны', 'Старший охранник', 'Охранник', 'Диспетчер', 'Бухгалтер', 'Менеджер'];
+                const firstNames = ['Александр', 'Иван', 'Петр', 'Сергей', 'Андрей', 'Михаил', 'Дмитрий', 'Алексей'];
+                const lastNames = ['Иванов', 'Петров', 'Сидоров', 'Смирнов', 'Кузнецов', 'Волков', 'Попов', 'Лебедев'];
+                
+                for (let i = 1; i <= 42; i++) {
+                    const hireDate = new Date();
+                    hireDate.setDate(hireDate.getDate() - Math.floor(Math.random() * 730));
+                    
+                    employees.push({
+                        id: i,
+                        name: `${lastNames[Math.floor(Math.random() * lastNames.length)]} ${firstNames[Math.floor(Math.random() * firstNames.length)]} ${firstNames[Math.floor(Math.random() * firstNames.length)].charAt(0)}.`,
+                        position: positions[Math.floor(Math.random() * positions.length)],
+                        phone: `+7 (${900 + Math.floor(Math.random() * 100)}) ${100 + Math.floor(Math.random() * 900)}-${10 + Math.floor(Math.random() * 90)}-${10 + Math.floor(Math.random() * 90)}`,
+                        email: `employee${i}@simuran.ru`,
+                        tabNumber: String(i).padStart(3, '0'),
+                        hireDate: hireDate.toISOString().split('T')[0],
+                        status: 'active'
+                    });
+                }
+                saveData();
+            }
+
+            if (objects.length === 0) {
+                const streets = ['ул. Ленина', 'ул. Кирова', 'пр. Мира', 'ул. Советская', 'ул. Московская', 'ул. Горького', 'ул. Чехова'];
+                
+                for (let i = 1; i <= 45; i++) {
+                    const client = clients[Math.floor(Math.random() * clients.length)];
+                    objects.push({
+                        id: i,
+                        name: `Объект ${i}`,
+                        address: `г. ${client.city}, ${streets[Math.floor(Math.random() * streets.length)]}, ${Math.floor(Math.random() * 100)}`,
+                        clientId: client.id,
+                        clientName: client.name,
+                        type: Math.random() > 0.5 ? 'Стационарная' : 'Пультовая',
+                        area: `${100 + Math.floor(Math.random() * 900)} м²`,
+                        status: 'active'
+                    });
+                }
+                saveData();
+            }
+
+            if (payments.length === 0) {
+                for (let i = 1; i <= 50; i++) {
+                    const contract = contracts[Math.floor(Math.random() * contracts.length)];
+                    const paymentDate = new Date();
+                    paymentDate.setDate(paymentDate.getDate() - Math.floor(Math.random() * 180));
+                    
+                    payments.push({
+                        id: i,
+                        date: paymentDate.toISOString().split('T')[0],
+                        clientId: contract.clientId,
+                        clientName: contract.clientName,
+                        contractId: contract.id,
+                        contractNumber: contract.number,
+                        amount: contract.amount,
+                        method: Math.random() > 0.5 ? 'Безналичный' : 'Наличный',
+                        status: 'active'
+                    });
+                }
+                saveData();
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('clients', JSON.stringify(clients));
+            localStorage.setItem('contracts', JSON.stringify(contracts));
+            localStorage.setItem('services', JSON.stringify(services));
+            localStorage.setItem('employees', JSON.stringify(employees));
+            localStorage.setItem('objects', JSON.stringify(objects));
+            localStorage.setItem('payments', JSON.stringify(payments));
+            localStorage.setItem('auditLogs', JSON.stringify(auditLogs));
+        }
+
+        function addAuditLog(action, user, details) {
+            auditLogs.unshift({
+                id: Date.now(),
+                action: action,
+                user: user,
+                details: details,
+                timestamp: new Date().toISOString(),
+                ip: '192.168.1.' + Math.floor(Math.random() * 255)
+            });
+            saveData();
+        }
+
+        // LOGIN
+        let captchaResult = 0;
+        function generateCaptcha() {
+            const n1 = Math.floor(Math.random() * 10);
+            const n2 = Math.floor(Math.random() * 10);
+            captchaResult = n1 + n2;
+            document.getElementById('captchaText').textContent = `${n1} + ${n2} = `;
+        }
+        function refreshCaptcha() { generateCaptcha(); document.getElementById('captchaInput').value = ''; }
+
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (parseInt(document.getElementById('captchaInput').value) !== captchaResult) {
+                showAlert('error', 'Неверная CAPTCHA!');
+                refreshCaptcha();
+                return;
+            }
+            if (document.getElementById('username').value === 'admin' && document.getElementById('password').value === 'admin') {
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('dashboard').style.display = 'block';
+                generateSampleData();
+                renderAllTables();
+                updateStats();
+                addAuditLog('Вход в систему', 'admin', 'Успешный вход');
+                showAlert('success', 'Добро пожаловать!');
+            } else {
+                showAlert('error', 'Неверный логин или пароль!');
+                addAuditLog('Неудачная попытка входа', document.getElementById('username').value, 'Неверные учётные данные');
+            }
+        });
+
+        // NAVIGATION
+        function showSection(sectionId, navElement) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(sectionId + '-section').classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            navElement.classList.add('active');
+            
+            if (sectionId === 'analytics') {
+                setTimeout(initCharts, 100);
+            }
+        }
+
+        // THEME
+        function toggleTheme() {
+            const html = document.documentElement;
+            const current = html.getAttribute('data-theme');
+            const next = current === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', next);
+            document.querySelector('.theme-toggle').textContent = next === 'dark' ? '🌙' : '☀️';
+            localStorage.setItem('theme', next);
+        }
+
+        // Load saved theme
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        if (document.querySelector('.theme-toggle')) {
+            document.querySelector('.theme-toggle').textContent = savedTheme === 'dark' ? '🌙' : '☀️';
+        }
+
+        // RENDER TABLES
+        function renderAllTables() {
+            renderClientsTable();
+            renderContractsTable();
+            renderServicesTable();
+            renderEmployeesTable();
+            renderObjectsTable();
+            renderPaymentsTable();
+        }
+
+        function renderClientsTable() {
+            const tbody = document.getElementById('clientsTableBody');
+            const start = (currentPage.clients - 1) * itemsPerPage;
+            const end = start + itemsPerPage;
+            const pageData = clients.slice(start, end);
+            
+            tbody.innerHTML = pageData.map((c, i) => `
+                <tr>
+                    <td>${start + i + 1}</td>
+                    <td>${c.name}</td>
+                    <td>${c.type}</td>
+                    <td>${c.city}</td>
+                    <td>${c.phone}</td>
+                    <td>${c.email || '-'}</td>
+                    <td><span class="status-badge ${c.status === 'active' ? 'status-active' : 'status-pending'}">${c.status === 'active' ? 'Активен' : 'Ожидание'}</span></td>
+                    <td class="no-print">
+                        <button class="btn-action btn-view" onclick="viewClient(${c.id})">👁️</button>
+                        <button class="btn-action btn-edit" onclick="editClient(${c.id})">✏️</button>
+                        <button class="btn-action btn-delete" onclick="deleteClient(${c.id})">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+            
+            renderPagination('clients', clients.length);
+        }
+
+        function renderContractsTable() {
+            const tbody = document.getElementById('contractsTableBody');
+            const start = (currentPage.contracts - 1) * itemsPerPage;
+            const end = start + itemsPerPage;
+            const pageData = contracts.slice(start, end);
+            
+            tbody.innerHTML = pageData.map((c, i) => `
+                <tr>
+                    <td>${start + i + 1}</td>
+                    <td>${c.number}</td>
+                    <td>${c.clientName}</td>
+                    <td>${c.serviceName}</td>
+                    <td>${c.amount.toLocaleString()} ₽</td>
+                    <td>${c.startDate}</td>
+                    <td>${c.endDate}</td>
+                    <td><span class="status-badge ${c.status === 'active' ? 'status-active' : 'status-pending'}">${c.status === 'active' ? 'Действует' : 'Ожидание'}</span></td>
+                    <td class="no-print">
+                        <button class="btn-action btn-view" onclick="viewContract(${c.id})">👁️</button>
+                        <button class="btn-action btn-edit" onclick="editContract(${c.id})">✏️</button>
+                        <button class="btn-action btn-delete" onclick="deleteContract(${c.id})">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+            
+            renderPagination('contracts', contracts.length);
+        }
+
+        function renderServicesTable() {
+            const tbody1 = document.getElementById('servicesTableBody');
+            const tbody2 = document.getElementById('servicesListTableBody');
+            
+            tbody1.innerHTML = services.map((s, i) => `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td>${s.name}</td>
+                    <td>${s.category}</td>
+                    <td>${s.price.toLocaleString()}</td>
+                    <td>${s.contracts}</td>
+                    <td>${s.description || '-'}</td>
+                    <td class="no-print">
+                        <button class="btn-action btn-edit" onclick="editService(${s.id})">✏️</button>
+                        <button class="btn-action btn-delete" onclick="deleteService(${s.id})">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+            
+            tbody2.innerHTML = services.map((s, i) => `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td>${s.name}</td>
+                    <td>${s.category}</td>
+                    <td>${s.price.toLocaleString()}</td>
+                    <td class="no-print">
+                        <button class="btn-action btn-edit" onclick="editService(${s.id})">✏️</button>
+                        <button class="btn-action btn-delete" onclick="deleteService(${s.id})">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderEmployeesTable() {
+            const tbody = document.getElementById('employeesTableBody');
+            const start = (currentPage.employees - 1) * itemsPerPage;
+            const end = start + itemsPerPage;
+            const pageData = employees.slice(start, end);
+            
+            tbody.innerHTML = pageData.map((e, i) => `
+                <tr>
+                    <td>${start + i + 1}</td>
+                    <td>${e.name}</td>
+                    <td>${e.position}</td>
+                    <td>${e.phone}</td>
+                    <td>${e.email || '-'}</td>
+                    <td>${e.tabNumber}</td>
+                    <td>${e.hireDate}</td>
+                    <td><span class="status-badge status-active">Работает</span></td>
+                    <td class="no-print">
+                        <button class="btn-action btn-view" onclick="viewEmployee(${e.id})">👁️</button>
+                        <button class="btn-action btn-edit" onclick="editEmployee(${e.id})">✏️</button>
+                        <button class="btn-action btn-delete" onclick="deleteEmployee(${e.id})">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+            
+            renderPagination('employees', employees.length);
+        }
+
+        function renderObjectsTable() {
+            const tbody = document.getElementById('objectsTableBody');
+            const start = (currentPage.objects - 1) * itemsPerPage;
+            const end = start + itemsPerPage;
+            const pageData = objects.slice(start, end);
+            
+            tbody.innerHTML = pageData.map((o, i) => `
+                <tr>
+                    <td>${start + i + 1}</td>
+                    <td>${o.name}</td>
+                    <td>${o.address}</td>
+                    <td>${o.clientName}</td>
+                    <td>${o.type}</td>
+                    <td>${o.area}</td>
+                    <td><span class="status-badge status-active">Под охраной</span></td>
+                    <td class="no-print">
+                        <button class="btn-action btn-view" onclick="viewObject(${o.id})">👁️</button>
+                        <button class="btn-action btn-edit" onclick="editObject(${o.id})">✏️</button>
+                        <button class="btn-action btn-delete" onclick="deleteObject(${o.id})">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+            
+            renderPagination('objects', objects.length);
+        }
+
+        function renderPaymentsTable() {
+            const tbody = document.getElementById('paymentsTableBody');
+            const start = (currentPage.payments - 1) * itemsPerPage;
+            const end = start + itemsPerPage;
+            const pageData = payments.slice(start, end);
+            
+            tbody.innerHTML = pageData.map((p, i) => `
+                <tr>
+                    <td>${start + i + 1}</td>
+                    <td>${p.date}</td>
+                    <td>${p.clientName}</td>
+                    <td>${p.contractNumber}</td>
+                    <td>${p.amount.toLocaleString()} ₽</td>
+                    <td>${p.method}</td>
+                    <td><span class="status-badge status-active">Проведён</span></td>
+                    <td class="no-print">
+                        <button class="btn-action btn-view" onclick="viewPayment(${p.id})">👁️</button>
+                        <button class="btn-action btn-edit" onclick="editPayment(${p.id})">✏️</button>
+                        <button class="btn-action btn-delete" onclick="deletePayment(${p.id})">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+            
+            renderPagination('payments', payments.length);
+        }
+
+        function renderPagination(type, totalItems) {
+            const totalPages = Math.ceil(totalItems / itemsPerPage);
+            const paginationDiv = document.getElementById(type + 'Pagination');
+            
+            if (totalPages <= 1) {
+                paginationDiv.innerHTML = '';
+                return;
+            }
+            
+            let html = `
+                <button onclick="changePage('${type}', ${currentPage[type] - 1})" ${currentPage[type] === 1 ? 'disabled' : ''}>← Назад</button>
+                <span>Страница ${currentPage[type]} из ${totalPages}</span>
+                <button onclick="changePage('${type}', ${currentPage[type] + 1})" ${currentPage[type] === totalPages ? 'disabled' : ''}>Вперёд →</button>
+            `;
+            
+            paginationDiv.innerHTML = html;
+        }
+
+        function changePage(type, page) {
+            const totalPages = Math.ceil((type === 'clients' ? clients.length : type === 'contracts' ? contracts.length : type === 'employees' ? employees.length : type === 'objects' ? objects.length : payments.length) / itemsPerPage);
+            if (page < 1 || page > totalPages) return;
+            
+            currentPage[type] = page;
+            if (type === 'clients') renderClientsTable();
+            else if (type === 'contracts') renderContractsTable();
+            else if (type === 'employees') renderEmployeesTable();
+            else if (type === 'objects') renderObjectsTable();
+            else if (type === 'payments') renderPaymentsTable();
+        }
+
+        // MODALS
+        function openModal(type, editId = null) {
+            const modal = document.getElementById('modal');
+            const title = document.getElementById('modalTitle');
+            const body = document.getElementById('modalBody');
+            
+            const modals = {
+                'client': {
+                    title: editId ? '✏️ Редактировать клиента' : '➕ Добавить клиента',
+                    content: `
+                        <div class="form-group">
+                            <label>Название / ФИО *</label>
+                            <input type="text" id="clientName" value="${editId ? clients.find(c => c.id === editId).name : ''}" required>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Тип *</label>
+                                <select id="clientType" required>
+                                    <option value="Физ. лицо" ${editId && clients.find(c => c.id === editId).type === 'Физ. лицо' ? 'selected' : ''}>Физ. лицо</option>
+                                    <option value="Юр. лицо" ${editId && clients.find(c => c.id === editId).type === 'Юр. лицо' ? 'selected' : ''}>Юр. лицо</option>
+                                    <option value="ИП" ${editId && clients.find(c => c.id === editId).type === 'ИП' ? 'selected' : ''}>ИП</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Город *</label>
+                                <input type="text" id="clientCity" value="${editId ? clients.find(c => c.id === editId).city : 'КИРОВ'}" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Телефон *</label>
+                                <input type="tel" id="clientPhone" value="${editId ? clients.find(c => c.id === editId).phone : ''}" placeholder="+7 (___) ___-__-__" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Email</label>
+                                <input type="email" id="clientEmail" value="${editId ? clients.find(c => c.id === editId).email || '' : ''}" placeholder="email@example.com">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Статус</label>
+                            <select id="clientStatus">
+                                <option value="active" ${editId && clients.find(c => c.id === editId).status === 'active' ? 'selected' : ''}>Активен</option>
+                                <option value="pending" ${editId && clients.find(c => c.id === editId).status === 'pending' ? 'selected' : ''}>Ожидание</option>
+                            </select>
+                        </div>
+                    `,
+                    save: () => saveClient(editId)
+                },
+                'contract': {
+                    title: editId ? '✏️ Редактировать договор' : '📄 Новый договор',
+                    content: `
+                        <div class="form-group">
+                            <label>Номер договора *</label>
+                            <input type="text" id="contractNumber" value="${editId ? contracts.find(c => c.id === editId).number : 'ДС-' + new Date().getFullYear() + '-' + String(contracts.length + 1).padStart(3, '0')}" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Клиент *</label>
+                            <select id="contractClient" required>
+                                ${clients.map(c => `<option value="${c.id}" ${editId && contracts.find(c2 => c2.id === editId).clientId === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Услуга *</label>
+                            <select id="contractService" required onchange="updateContractAmount()">
+                                ${services.map(s => `<option value="${s.id}" data-price="${s.price}" ${editId && contracts.find(c => c.id === editId).serviceId === s.id ? 'selected' : ''}>${s.name} (${s.price.toLocaleString()} ₽)</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Сумма (₽) *</label>
+                                <input type="number" id="contractAmount" value="${editId ? contracts.find(c => c.id === editId).amount : ''}" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Статус</label>
+                                <select id="contractStatus">
+                                    <option value="active" ${editId && contracts.find(c => c.id === editId).status === 'active' ? 'selected' : ''}>Действует</option>
+                                    <option value="pending" ${editId && contracts.find(c => c.id === editId).status === 'pending' ? 'selected' : ''}>Ожидание</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Дата начала *</label>
+                                <input type="date" id="contractStartDate" value="${editId ? contracts.find(c => c.id === editId).startDate : new Date().toISOString().split('T')[0]}" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Дата окончания *</label>
+                                <input type="date" id="contractEndDate" value="${editId ? contracts.find(c => c.id === editId).endDate : ''}" required>
+                            </div>
+                        </div>
+                    `,
+                    save: () => saveContract(editId)
+                },
+                'service': {
+                    title: editId ? '✏️ Редактировать услугу' : '🛡️ Добавить услугу',
+                    content: `
+                        <div class="form-group">
+                            <label>Название услуги *</label>
+                            <input type="text" id="serviceName" value="${editId ? services.find(s => s.id === editId).name : ''}" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Категория *</label>
+                            <select id="serviceCategory" required>
+                                <option value="Стационарная" ${editId && services.find(s => s.id === editId).category === 'Стационарная' ? 'selected' : ''}>Стационарная</option>
+                                <option value="Пультовая" ${editId && services.find(s => s.id === editId).category === 'Пультовая' ? 'selected' : ''}>Пультовая</option>
+                                <option value="Физическая" ${editId && services.find(s => s.id === editId).category === 'Физическая' ? 'selected' : ''}>Физическая</option>
+                                <option value="Мобильная" ${editId && services.find(s => s.id === editId).category === 'Мобильная' ? 'selected' : ''}>Мобильная</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Цена (₽/мес) *</label>
+                            <input type="number" id="servicePrice" value="${editId ? services.find(s => s.id === editId).price : ''}" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Описание</label>
+                            <textarea id="serviceDescription" rows="3">${editId ? services.find(s => s.id === editId).description || '' : ''}</textarea>
+                        </div>
+                    `,
+                    save: () => saveService(editId)
+                },
+                'employee': {
+                    title: editId ? '✏️ Редактировать сотрудника' : '🧑‍💼 Добавить сотрудника',
+                    content: `
+                        <div class="form-group">
+                            <label>ФИО *</label>
+                            <input type="text" id="employeeName" value="${editId ? employees.find(e => e.id === editId).name : ''}" placeholder="Фамилия Имя Отчество" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Должность *</label>
+                            <select id="employeePosition" required>
+                                <option value="Охранник" ${editId && employees.find(e => e.id === editId).position === 'Охранник' ? 'selected' : ''}>Охранник</option>
+                                <option value="Старший охранник" ${editId && employees.find(e => e.id === editId).position === 'Старший охранник' ? 'selected' : ''}>Старший охранник</option>
+                                <option value="Начальник охраны" ${editId && employees.find(e => e.id === editId).position === 'Начальник охраны' ? 'selected' : ''}>Начальник охраны</option>
+                                <option value="Диспетчер" ${editId && employees.find(e => e.id === editId).position === 'Диспетчер' ? 'selected' : ''}>Диспетчер</option>
+                                <option value="Бухгалтер" ${editId && employees.find(e => e.id === editId).position === 'Бухгалтер' ? 'selected' : ''}>Бухгалтер</option>
+                                <option value="Менеджер" ${editId && employees.find(e => e.id === editId).position === 'Менеджер' ? 'selected' : ''}>Менеджер</option>
+                                <option value="Директор" ${editId && employees.find(e => e.id === editId).position === 'Директор' ? 'selected' : ''}>Директор</option>
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Телефон *</label>
+                                <input type="tel" id="employeePhone" value="${editId ? employees.find(e => e.id === editId).phone : ''}" placeholder="+7 (___) ___-__-__" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Email</label>
+                                <input type="email" id="employeeEmail" value="${editId ? employees.find(e => e.id === editId).email || '' : ''}" placeholder="email@simuran.ru">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Табельный номер *</label>
+                                <input type="text" id="employeeTabNumber" value="${editId ? employees.find(e => e.id === editId).tabNumber : String(employees.length + 1).padStart(3, '0')}" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Дата приёма *</label>
+                                <input type="date" id="employeeHireDate" value="${editId ? employees.find(e => e.id === editId).hireDate : new Date().toISOString().split('T')[0]}" required>
+                            </div>
+                        </div>
+                    `,
+                    save: () => saveEmployee(editId)
+                },
+                'object': {
+                    title: editId ? '✏️ Редактировать объект' : '🏢 Добавить объект',
+                    content: `
+                        <div class="form-group">
+                            <label>Название объекта *</label>
+                            <input type="text" id="objectName" value="${editId ? objects.find(o => o.id === editId).name : ''}" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Адрес *</label>
+                            <input type="text" id="objectAddress" value="${editId ? objects.find(o => o.id === editId).address : ''}" placeholder="г. Киров, ул. ..." required>
+                        </div>
+                        <div class="form-group">
+                            <label>Клиент *</label>
+                            <select id="objectClient" required>
+                                ${clients.map(c => `<option value="${c.id}" ${editId && objects.find(o => o.id === editId).clientId === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Тип охраны *</label>
+                                <select id="objectType" required>
+                                    <option value="Стационарная" ${editId && objects.find(o => o.id === editId).type === 'Стационарная' ? 'selected' : ''}>Стационарная</option>
+                                    <option value="Пультовая" ${editId && objects.find(o => o.id === editId).type === 'Пультовая' ? 'selected' : ''}>Пультовая</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Площадь</label>
+                                <input type="text" id="objectArea" value="${editId ? objects.find(o => o.id === editId).area : ''}" placeholder="350 м²">
+                            </div>
+                        </div>
+                    `,
+                    save: () => saveObject(editId)
+                },
+                'payment': {
+                    title: editId ? '✏️ Редактировать платёж' : '💰 Регистрировать платёж',
+                    content: `
+                        <div class="form-group">
+                            <label>Дата *</label>
+                            <input type="date" id="paymentDate" value="${editId ? payments.find(p => p.id === editId).date : new Date().toISOString().split('T')[0]}" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Клиент *</label>
+                            <select id="paymentClient" required onchange="updatePaymentContracts()">
+                                ${clients.map(c => `<option value="${c.id}" ${editId && payments.find(p => p.id === editId).clientId === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Договор *</label>
+                            <select id="paymentContract" required>
+                                ${contracts.map(c => `<option value="${c.id}" data-amount="${c.amount}" ${editId && payments.find(p => p.id === editId).contractId === c.id ? 'selected' : ''}>${c.number} (${c.clientName})</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Сумма (₽) *</label>
+                                <input type="number" id="paymentAmount" value="${editId ? payments.find(p => p.id === editId).amount : ''}" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Способ оплаты *</label>
+                                <select id="paymentMethod" required>
+                                    <option value="Безналичный" ${editId && payments.find(p => p.id === editId).method === 'Безналичный' ? 'selected' : ''}>Безналичный</option>
+                                    <option value="Наличный" ${editId && payments.find(p => p.id === editId).method === 'Наличный' ? 'selected' : ''}>Наличный</option>
+                                    <option value="Карта" ${editId && payments.find(p => p.id === editId).method === 'Карта' ? 'selected' : ''}>Карта</option>
+                                </select>
+                            </div>
+                        </div>
+                    `,
+                    save: () => savePayment(editId)
+                }
+            };
+            
+            const data = modals[type];
+            title.textContent = data.title;
+            body.innerHTML = data.content + `
+                <div class="modal-actions">
+                    <button class="btn-primary" onclick="${data.save.toString().replace(/"/g, '&quot;')}()">💾 Сохранить</button>
+                    <button class="btn-secondary" onclick="closeModal()">Отмена</button>
+                </div>
+            `;
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        function openProfileModal() {
+            document.getElementById('profileModal').classList.add('active');
+        }
+
+        function closeProfileModal() {
+            document.getElementById('profileModal').classList.remove('active');
+        }
+
+        function closeViewModal() {
+            document.getElementById('viewModal').classList.remove('active');
+        }
+
+        // SAVE FUNCTIONS
+        function saveClient(editId = null) {
+            const name = document.getElementById('clientName').value;
+            const type = document.getElementById('clientType').value;
+            const city = document.getElementById('clientCity').value;
+            const phone = document.getElementById('clientPhone').value;
+            const email = document.getElementById('clientEmail').value;
+            const status = document.getElementById('clientStatus').value;
+            
+            if (!name || !type || !city || !phone) {
+                showAlert('error', 'Заполните все обязательные поля!');
+                return;
+            }
+            
+            if (editId) {
+                const index = clients.findIndex(c => c.id === editId);
+                clients[index] = { ...clients[index], name, type, city, phone, email, status };
+                addAuditLog('Редактирование клиента', 'admin', `Изменён клиент: ${name}`);
+                showAlert('success', 'Клиент успешно обновлён!');
+            } else {
+                const newId = clients.length > 0 ? Math.max(...clients.map(c => c.id)) + 1 : 1;
+                clients.push({ id: newId, name, type, city, phone, email, status, dateAdded: new Date().toISOString() });
+                addAuditLog('Добавление клиента', 'admin', `Добавлен клиент: ${name}`);
+                showAlert('success', 'Клиент успешно добавлен!');
+            }
+            
+            saveData();
+            renderClientsTable();
+            updateStats();
+            closeModal();
+        }
+
+        function saveContract(editId = null) {
+            const number = document.getElementById('contractNumber').value;
+            const clientId = parseInt(document.getElementById('contractClient').value);
+            const serviceId = parseInt(document.getElementById('contractService').value);
+            const amount = parseFloat(document.getElementById('contractAmount').value);
+            const startDate = document.getElementById('contractStartDate').value;
+            const endDate = document.getElementById('contractEndDate').value;
+            const status = document.getElementById('contractStatus').value;
+            
+            const client = clients.find(c => c.id === clientId);
+            const service = services.find(s => s.id === serviceId);
+            
+            if (!number || !clientId || !serviceId || !amount || !startDate || !endDate) {
+                showAlert('error', 'Заполните все обязательные поля!');
+                return;
+            }
+            
+            if (editId) {
+                const index = contracts.findIndex(c => c.id === editId);
+                contracts[index] = { ...contracts[index], number, clientId, clientName: client.name, serviceId, serviceName: service.name, amount, startDate, endDate, status };
+                addAuditLog('Редактирование договора', 'admin', `Изменён договор: ${number}`);
+                showAlert('success', 'Договор успешно обновлён!');
+            } else {
+                const newId = contracts.length > 0 ? Math.max(...contracts.map(c => c.id)) + 1 : 1;
+                contracts.push({ id: newId, number, clientId, clientName: client.name, serviceId, serviceName: service.name, amount, startDate, endDate, status });
+                addAuditLog('Создание договора', 'admin', `Создан договор: ${number}`);
+                showAlert('success', 'Договор успешно создан!');
+            }
+            
+            saveData();
+            renderContractsTable();
+            updateStats();
+            closeModal();
+        }
+
+        function saveService(editId = null) {
+            const name = document.getElementById('serviceName').value;
+            const category = document.getElementById('serviceCategory').value;
+            const price = parseFloat(document.getElementById('servicePrice').value);
+            const description = document.getElementById('serviceDescription').value;
+            
+            if (!name || !category || !price) {
+                showAlert('error', 'Заполните все обязательные поля!');
+                return;
+            }
+            
+            if (editId) {
+                const index = services.findIndex(s => s.id === editId);
+                services[index] = { ...services[index], name, category, price, description };
+                addAuditLog('Редактирование услуги', 'admin', `Изменена услуга: ${name}`);
+                showAlert('success', 'Услуга успешно обновлена!');
+            } else {
+                const newId = services.length > 0 ? Math.max(...services.map(s => s.id)) + 1 : 1;
+                services.push({ id: newId, name, category, price, description, contracts: 0 });
+                addAuditLog('Добавление услуги', 'admin', `Добавлена услуга: ${name}`);
+                showAlert('success', 'Услуга успешно добавлена!');
+            }
+            
+            saveData();
+            renderServicesTable();
+            updateStats();
+            closeModal();
+        }
+
+        function saveEmployee(editId = null) {
+            const name = document.getElementById('employeeName').value;
+            const position = document.getElementById('employeePosition').value;
+            const phone = document.getElementById('employeePhone').value;
+            const email = document.getElementById('employeeEmail').value;
+            const tabNumber = document.getElementById('employeeTabNumber').value;
+            const hireDate = document.getElementById('employeeHireDate').value;
+            
+            if (!name || !position || !phone || !tabNumber || !hireDate) {
+                showAlert('error', 'Заполните все обязательные поля!');
+                return;
+            }
+            
+            if (editId) {
+                const index = employees.findIndex(e => e.id === editId);
+                employees[index] = { ...employees[index], name, position, phone, email, tabNumber, hireDate };
+                addAuditLog('Редактирование сотрудника', 'admin', `Изменён сотрудник: ${name}`);
+                showAlert('success', 'Сотрудник успешно обновлён!');
+            } else {
+                const newId = employees.length > 0 ? Math.max(...employees.map(e => e.id)) + 1 : 1;
+                employees.push({ id: newId, name, position, phone, email, tabNumber, hireDate, status: 'active' });
+                addAuditLog('Добавление сотрудника', 'admin', `Добавлен сотрудник: ${name}`);
+                showAlert('success', 'Сотрудник успешно добавлен!');
+            }
+            
+            saveData();
+            renderEmployeesTable();
+            updateStats();
+            closeModal();
+        }
+
+        function saveObject(editId = null) {
+            const name = document.getElementById('objectName').value;
+            const address = document.getElementById('objectAddress').value;
+            const clientId = parseInt(document.getElementById('objectClient').value);
+            const type = document.getElementById('objectType').value;
+            const area = document.getElementById('objectArea').value;
+            
+            const client = clients.find(c => c.id === clientId);
+            
+            if (!name || !address || !clientId || !type) {
+                showAlert('error', 'Заполните все обязательные поля!');
+                return;
+            }
+            
+            if (editId) {
+                const index = objects.findIndex(o => o.id === editId);
+                objects[index] = { ...objects[index], name, address, clientId, clientName: client.name, type, area };
+                addAuditLog('Редактирование объекта', 'admin', `Изменён объект: ${name}`);
+                showAlert('success', 'Объект успешно обновлён!');
+            } else {
+                const newId = objects.length > 0 ? Math.max(...objects.map(o => o.id)) + 1 : 1;
+                objects.push({ id: newId, name, address, clientId, clientName: client.name, type, area, status: 'active' });
+                addAuditLog('Добавление объекта', 'admin', `Добавлен объект: ${name}`);
+                showAlert('success', 'Объект успешно добавлен!');
+            }
+            
+            saveData();
+            renderObjectsTable();
+            updateStats();
+            closeModal();
+        }
+
+        function savePayment(editId = null) {
+            const date = document.getElementById('paymentDate').value;
+            const clientId = parseInt(document.getElementById('paymentClient').value);
+            const contractId = parseInt(document.getElementById('paymentContract').value);
+            const amount = parseFloat(document.getElementById('paymentAmount').value);
+            const method = document.getElementById('paymentMethod').value;
+            
+            const client = clients.find(c => c.id === clientId);
+            const contract = contracts.find(c => c.id === contractId);
+            
+            if (!date || !clientId || !contractId || !amount || !method) {
+                showAlert('error', 'Заполните все обязательные поля!');
+                return;
+            }
+            
+            if (editId) {
+                const index = payments.findIndex(p => p.id === editId);
+                payments[index] = { ...payments[index], date, clientId, clientName: client.name, contractId, contractNumber: contract.number, amount, method };
+                addAuditLog('Редактирование платежа', 'admin', `Изменён платёж от ${client.name}`);
+                showAlert('success', 'Платёж успешно обновлён!');
+            } else {
+                const newId = payments.length > 0 ? Math.max(...payments.map(p => p.id)) + 1 : 1;
+                payments.push({ id: newId, date, clientId, clientName: client.name, contractId, contractNumber: contract.number, amount, method, status: 'active' });
+                addAuditLog('Регистрация платежа', 'admin', `Зарегистрирован платёж от ${client.name} на сумму ${amount.toLocaleString()} ₽`);
+                showAlert('success', 'Платёж успешно зарегистрирован!');
+            }
+            
+            saveData();
+            renderPaymentsTable();
+            updateStats();
+            closeModal();
+        }
+
+        // EDIT FUNCTIONS
+        function editClient(id) { openModal('client', id); }
+        function editContract(id) { openModal('contract', id); }
+        function editService(id) { openModal('service', id); }
+        function editEmployee(id) { openModal('employee', id); }
+        function editObject(id) { openModal('object', id); }
+        function editPayment(id) { openModal('payment', id); }
+
+        // DELETE FUNCTIONS
+        function deleteClient(id) {
+            if (confirm('Вы уверены, что хотите удалить этого клиента?')) {
+                const client = clients.find(c => c.id === id);
+                clients = clients.filter(c => c.id !== id);
+                addAuditLog('Удаление клиента', 'admin', `Удалён клиент: ${client.name}`);
+                saveData();
+                renderClientsTable();
+                updateStats();
+                showAlert('success', 'Клиент успешно удалён!');
+            }
+        }
+
+        function deleteContract(id) {
+            if (confirm('Вы уверены, что хотите удалить этот договор?')) {
+                const contract = contracts.find(c => c.id === id);
+                contracts = contracts.filter(c => c.id !== id);
+                addAuditLog('Удаление договора', 'admin', `Удалён договор: ${contract.number}`);
+                saveData();
+                renderContractsTable();
+                updateStats();
+                showAlert('success', 'Договор успешно удалён!');
+            }
+        }
+
+        function deleteService(id) {
+            if (confirm('Вы уверены, что хотите удалить эту услугу?')) {
+                const service = services.find(s => s.id === id);
+                services = services.filter(s => s.id !== id);
+                addAuditLog('Удаление услуги', 'admin', `Удалена услуга: ${service.name}`);
+                saveData();
+                renderServicesTable();
+                updateStats();
+                showAlert('success', 'Услуга успешно удалена!');
+            }
+        }
+
+        function deleteEmployee(id) {
+            if (confirm('Вы уверены, что хотите удалить этого сотрудника?')) {
+                const employee = employees.find(e => e.id === id);
+                employees = employees.filter(e => e.id !== id);
+                addAuditLog('Удаление сотрудника', 'admin', `Удалён сотрудник: ${employee.name}`);
+                saveData();
+                renderEmployeesTable();
+                updateStats();
+                showAlert('success', 'Сотрудник успешно удалён!');
+            }
+        }
+
+        function deleteObject(id) {
+            if (confirm('Вы уверены, что хотите удалить этот объект?')) {
+                const object = objects.find(o => o.id === id);
+                objects = objects.filter(o => o.id !== id);
+                addAuditLog('Удаление объекта', 'admin', `Удалён объект: ${object.name}`);
+                saveData();
+                renderObjectsTable();
+                updateStats();
+                showAlert('success', 'Объект успешно удалён!');
+            }
+        }
+
+        function deletePayment(id) {
+            if (confirm('Вы уверены, что хотите удалить этот платёж?')) {
+                const payment = payments.find(p => p.id === id);
+                payments = payments.filter(p => p.id !== id);
+                addAuditLog('Удаление платежа', 'admin', `Удалён платёж от ${payment.clientName}`);
+                saveData();
+                renderPaymentsTable();
+                updateStats();
+                showAlert('success', 'Платёж успешно удалён!');
+            }
+        }
+
+        // VIEW FUNCTIONS
+        function viewClient(id) {
+            const client = clients.find(c => c.id === id);
+            const modal = document.getElementById('viewModal');
+            document.getElementById('viewModalTitle').textContent = '👥 Информация о клиенте';
+            document.getElementById('viewModalBody').innerHTML = `
+                <div class="form-group"><label>Название / ФИО</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${client.name}</div></div>
+                <div class="form-row">
+                    <div class="form-group"><label>Тип</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${client.type}</div></div>
+                    <div class="form-group"><label>Город</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${client.city}</div></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Телефон</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${client.phone}</div></div>
+                    <div class="form-group"><label>Email</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${client.email || '-'}</div></div>
+                </div>
+                <div class="form-group"><label>Статус</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;"><span class="status-badge ${client.status === 'active' ? 'status-active' : 'status-pending'}">${client.status === 'active' ? 'Активен' : 'Ожидание'}</span></div></div>
+                <div class="modal-actions"><button class="btn-secondary" onclick="closeViewModal()">Закрыть</button></div>
+            `;
+            modal.classList.add('active');
+        }
+
+        function viewContract(id) {
+            const contract = contracts.find(c => c.id === id);
+            const modal = document.getElementById('viewModal');
+            document.getElementById('viewModalTitle').textContent = '📄 Информация о договоре';
+            document.getElementById('viewModalBody').innerHTML = `
+                <div class="form-group"><label>Номер договора</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${contract.number}</div></div>
+                <div class="form-row">
+                    <div class="form-group"><label>Клиент</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${contract.clientName}</div></div>
+                    <div class="form-group"><label>Услуга</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${contract.serviceName}</div></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Сумма</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${contract.amount.toLocaleString()} ₽</div></div>
+                    <div class="form-group"><label>Статус</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;"><span class="status-badge ${contract.status === 'active' ? 'status-active' : 'status-pending'}">${contract.status === 'active' ? 'Действует' : 'Ожидание'}</span></div></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Дата начала</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${contract.startDate}</div></div>
+                    <div class="form-group"><label>Дата окончания</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${contract.endDate}</div></div>
+                </div>
+                <div class="modal-actions"><button class="btn-secondary" onclick="closeViewModal()">Закрыть</button></div>
+            `;
+            modal.classList.add('active');
+        }
+
+        function viewEmployee(id) {
+            const employee = employees.find(e => e.id === id);
+            const modal = document.getElementById('viewModal');
+            document.getElementById('viewModalTitle').textContent = '🧑‍💼 Информация о сотруднике';
+            document.getElementById('viewModalBody').innerHTML = `
+                <div class="form-group"><label>ФИО</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${employee.name}</div></div>
+                <div class="form-row">
+                    <div class="form-group"><label>Должность</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${employee.position}</div></div>
+                    <div class="form-group"><label>Табельный номер</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${employee.tabNumber}</div></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Телефон</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${employee.phone}</div></div>
+                    <div class="form-group"><label>Email</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${employee.email || '-'}</div></div>
+                </div>
+                <div class="form-group"><label>Дата приёма</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${employee.hireDate}</div></div>
+                <div class="modal-actions"><button class="btn-secondary" onclick="closeViewModal()">Закрыть</button></div>
+            `;
+            modal.classList.add('active');
+        }
+
+        function viewObject(id) {
+            const object = objects.find(o => o.id === id);
+            const modal = document.getElementById('viewModal');
+            document.getElementById('viewModalTitle').textContent = '🏢 Информация об объекте';
+            document.getElementById('viewModalBody').innerHTML = `
+                <div class="form-group"><label>Название</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${object.name}</div></div>
+                <div class="form-group"><label>Адрес</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${object.address}</div></div>
+                <div class="form-row">
+                    <div class="form-group"><label>Клиент</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${object.clientName}</div></div>
+                    <div class="form-group"><label>Тип охраны</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${object.type}</div></div>
+                </div>
+                <div class="form-group"><label>Площадь</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${object.area}</div></div>
+                <div class="modal-actions"><button class="btn-secondary" onclick="closeViewModal()">Закрыть</button></div>
+            `;
+            modal.classList.add('active');
+        }
+
+        function viewPayment(id) {
+            const payment = payments.find(p => p.id === id);
+            const modal = document.getElementById('viewModal');
+            document.getElementById('viewModalTitle').textContent = '💰 Информация о платеже';
+            document.getElementById('viewModalBody').innerHTML = `
+                <div class="form-row">
+                    <div class="form-group"><label>Дата</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${payment.date}</div></div>
+                    <div class="form-group"><label>Клиент</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${payment.clientName}</div></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>Договор</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${payment.contractNumber}</div></div>
+                    <div class="form-group"><label>Сумма</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${payment.amount.toLocaleString()} ₽</div></div>
+                </div>
+                <div class="form-group"><label>Способ оплаты</label><div style="padding:10px;background:var(--bg-card);border-radius:8px;">${payment.method}</div></div>
+                <div class="modal-actions"><button class="btn-secondary" onclick="closeViewModal()">Закрыть</button></div>
+            `;
+            modal.classList.add('active');
+        }
+
+        // HELPER FUNCTIONS
+        function updateContractAmount() {
+            const select = document.getElementById('contractService');
+            const price = select.options[select.selectedIndex].dataset.price;
+            document.getElementById('contractAmount').value = price;
+        }
+
+        function updatePaymentContracts() {
+            const clientId = parseInt(document.getElementById('paymentClient').value);
+            const clientContracts = contracts.filter(c => c.clientId === clientId);
+            const select = document.getElementById('paymentContract');
+            select.innerHTML = clientContracts.map(c => `<option value="${c.id}" data-amount="${c.amount}">${c.number}</option>`).join('');
+            if (clientContracts.length > 0) {
+                document.getElementById('paymentAmount').value = clientContracts[0].amount;
+            }
+        }
+
+        function searchTable(tableId, searchId) {
+            const searchTerm = document.getElementById(searchId).value.toLowerCase();
+            const table = document.getElementById(tableId);
+            const rows = table.getElementsByTagName('tr');
+            
+            for (let i = 1; i < rows.length; i++) {
+                const row = rows[i];
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchTerm) ? '' : 'none';
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('statClients').textContent = clients.length;
+            document.getElementById('statContracts').textContent = contracts.length;
+            document.getElementById('statRevenue').textContent = contracts.reduce((sum, c) => sum + c.amount, 0).toLocaleString() + ' ₽';
+            document.getElementById('statObjects').textContent = objects.length;
+            document.getElementById('statEmployees').textContent = employees.length;
+            document.getElementById('statServices').textContent = services.length;
+            
+            document.getElementById('dashClients').textContent = clients.filter(c => c.status === 'active').length;
+            document.getElementById('dashContracts').textContent = contracts.filter(c => c.status === 'active').length;
+            document.getElementById('dashObjects').textContent = objects.filter(o => o.status === 'active').length;
+            document.getElementById('dashEmployees').textContent = employees.filter(e => e.status === 'active').length;
+        }
+
+        // PRINT FUNCTIONS
+        function printTable(tableId, title) {
+            const printWindow = window.open('', '_blank');
+            const table = document.getElementById(tableId);
+            const html = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>${title}</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; margin: 20px; }
+                        h1 { color: #333; }
+                        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+                        th { background: #667eea; color: white; }
+                        tr:nth-child(even) { background: #f5f5f5; }
+                        .header { margin-bottom: 20px; }
+                        .date { color: #666; font-size: 14px; }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h1>ООО «СИМУРАН»</h1>
+                        <h2>${title}</h2>
+                        <p class="date">Дата формирования: ${new Date().toLocaleString('ru-RU')}</p>
+                    </div>
+                    ${table.outerHTML}
+                </body>
+                </html>
+            `;
+            printWindow.document.write(html);
+            printWindow.document.close();
+            printWindow.print();
+        }
+
+        function printReport() {
+            showAlert('info', 'Функция печати отчёта');
+        }
+
+        // EXPORT FUNCTIONS
+        function exportToExcel(tableId, filename) {
+            const table = document.getElementById(tableId);
+            const wb = XLSX.utils.table_to_book(table, {sheet: "Sheet1"});
+            XLSX.writeFile(wb, `${filename}_${new Date().toISOString().split('T')[0]}.xlsx`);
+            showAlert('success', `Файл ${filename}.xlsx успешно экспортирован!`);
+        }
+
+        function exportReport() {
+            showAlert('info', 'Функция экспорта отчёта');
+        }
+
+        // REPORT FUNCTIONS
+        function generateReport() {
+            const dateFrom = document.getElementById('reportDateFrom').value;
+            const dateTo = document.getElementById('reportDateTo').value;
+            const type = document.getElementById('reportType').value;
+            
+            if (!dateFrom || !dateTo) {
+                showAlert('error', 'Выберите период отчёта!');
+                return;
+            }
+            
+            showAlert('success', `Отчёт "${type}" сформирован за период с ${dateFrom} по ${dateTo}`);
+            addAuditLog('Формирование отчёта', 'admin', `Сформирован отчёт: ${type}`);
+        }
+
+        // CHARTS
+        let charts = {};
+        function initCharts() {
+            if (charts.revenue) return;
+
+            Chart.defaults.color = '#9ca3af';
+            Chart.defaults.borderColor = '#374151';
+
+            charts.revenue = new Chart(document.getElementById('revenueChart'), {
+                type: 'line',
+                data: {
+                    labels: ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн'],
+                    datasets: [{
+                        label: 'Выручка (тыс. ₽)',
+                        data: [6500, 7200, 6800, 7500, 8100, 8450],
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            charts.services = new Chart(document.getElementById('servicesChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: services.map(s => s.name),
+                    datasets: [{
+                        data: services.map(s => s.contracts),
+                        backgroundColor: ['#667eea', '#764ba2', '#f093fb', '#4facfe', '#43e97b', '#fa709a']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            charts.activity = new Chart(document.getElementById('activityChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+                    datasets: [{
+                        label: 'Активность',
+                        data: [45, 52, 48, 55, 60, 35, 20],
+                        backgroundColor: '#667eea'
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            charts.forecast = new Chart(document.getElementById('forecastChart'), {
+                type: 'line',
+                data: {
+                    labels: ['Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'],
+                    datasets: [{
+                        label: 'Прогноз (тыс. ₽)',
+                        data: [8600, 8800, 9100, 9400, 9700, 10000],
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        // ALERTS
+        function showAlert(type, msg) {
+            const container = document.getElementById('alertContainer');
+            const alert = document.createElement('div');
+            alert.className = `alert ${type}`;
+            alert.textContent = msg;
+            container.appendChild(alert);
+            setTimeout(() => alert.remove(), 3000);
+        }
+
+        // LOGOUT
+        function logout() {
+            if (confirm('Вы действительно хотите выйти из системы?')) {
+                addAuditLog('Выход из системы', 'admin', 'Пользователь вышел из системы');
+                location.reload();
+            }
+        }
+
+        // Close modals on overlay click
+        document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', function(e) { 
+            if (e.target === this) this.classList.remove('active'); 
+        }));
+        
+        // Close on Escape
+        document.addEventListener('keydown', e => { 
+            if (e.key === 'Escape') document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active')); 
+        });
+
+        // Init
+        generateCaptcha();
+    </script>
+</body>
+</html>
